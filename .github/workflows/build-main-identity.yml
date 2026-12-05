@@ -3,6 +3,8 @@ name: build-main-identity
 # versionCode 39 / versionName 1.0.12. Dispatch only, so the existing build-release-apk job is untouched.
 on:
   workflow_dispatch:
+  push:
+    branches: [ci-main-identity]
 jobs:
   apk:
     runs-on: ubuntu-latest

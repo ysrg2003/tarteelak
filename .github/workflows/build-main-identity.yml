@@ -1,5 +1,5 @@
 name: build-main-identity
-# Builds the same tree under the published Tarteelak identity: package com.example.quranoffline, the Arabic label,
+# Builds the same tree under the published Tarteelak identity: package com.tarteelak, the Arabic label,
 # versionCode 39 / versionName 1.0.12. Dispatch only, so the existing build-release-apk job is untouched.
 on:
   workflow_dispatch:
@@ -28,7 +28,9 @@ jobs:
           RECLONE_KS_PASS: ${{ secrets.RECLONE_KS_PASS }}
           RECLONE_CONTENT_URL: https://quran-content.pages.dev
           RECLONE_CONTENT_KEY: ${{ secrets.RECLONE_CONTENT_KEY }}
-          # Published identity: no re-clone suffix, the Tarteelak label, package com.example.quranoffline.
+          # Published identity: package com.tarteelak, no re-clone suffix, the Tarteelak label.
+          # Without RECLONE_APP_ID the build falls back to com.example.quranoffline, which is a different app.
+          RECLONE_APP_ID: com.tarteelak
           RECLONE_ID_SUFFIX: ""
           RECLONE_APP_LABEL_HEX: d8aad8b1d8aad98ad984d9833a20d8a7d982d8b1d8a320d988d8a7d8b1d8aad98220d988d8b1d8aad984
         run: |
@@ -40,7 +42,10 @@ jobs:
       - name: Record identity and hashes from the APK
         run: |
           APK=app/build/outputs/apk/online/release/app-online-release.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -E "^package:|^application-label" || true
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -E "^package:|^application-label"
+          identity=$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)' versionCode='\([^']*\)'.*/\1 \2/p")
+          echo "identity: $identity"
+          [ "$identity" = "com.tarteelak 39" ] || { echo "WRONG IDENTITY: $identity"; exit 1; }
           sha256sum "$APK"; ls -l "$APK"
           unzip -l "$APK" | awk '{print $4,$1}' | sort > filelist.txt
           mkdir dex && unzip -q -o "$APK" 'classes*.dex' -d dex && sha256sum dex/*.dex | tee dex-hashes.txt

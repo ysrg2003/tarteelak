@@ -1,0 +1,52 @@
+name: build-main-identity
+# Builds the same tree under the published Tarteelak identity: package com.example.quranoffline, the Arabic label,
+# versionCode 39 / versionName 1.0.12. Dispatch only, so the existing build-release-apk job is untouched.
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Unit tests
+        run: gradle -q --no-daemon -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:testOnlineDebugUnitTest
+      - name: Release APK under the published identity
+        env:
+          KS_B64: ${{ secrets.RECLONE_KS_B64 }}
+          RECLONE_KS_PASS: ${{ secrets.RECLONE_KS_PASS }}
+          RECLONE_CONTENT_URL: https://quran-content.pages.dev
+          RECLONE_CONTENT_KEY: ${{ secrets.RECLONE_CONTENT_KEY }}
+          # Published identity: no re-clone suffix, the Tarteelak label, package com.example.quranoffline.
+          RECLONE_ID_SUFFIX: ""
+          RECLONE_APP_LABEL_HEX: d8aad8b1d8aad98ad984d9833a20d8a7d982d8b1d8a320d988d8a7d8b1d8aad98220d988d8b1d8aad984
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export RECLONE_KS="$RUNNER_TEMP/release.jks"
+          gradle -q --no-daemon -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:assembleOnlineRelease \
+            -x lintVitalOnlineRelease -x lintVitalAnalyzeOnlineRelease -x lintVitalReportOnlineRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+      - name: Record identity and hashes from the APK
+        run: |
+          APK=app/build/outputs/apk/online/release/app-online-release.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -E "^package:|^application-label" || true
+          sha256sum "$APK"; ls -l "$APK"
+          unzip -l "$APK" | awk '{print $4,$1}' | sort > filelist.txt
+          mkdir dex && unzip -q -o "$APK" 'classes*.dex' -d dex && sha256sum dex/*.dex | tee dex-hashes.txt
+          cp "$APK" app-main-identity-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarteelak-main-identity
+          path: |
+            app-main-identity-release.apk
+            filelist.txt
+            dex-hashes.txt

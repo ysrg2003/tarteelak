@@ -4,9 +4,9 @@
 
 ## ما هذا المشروع؟
 
-هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد نسختان منفصلتان من Gradle: `online` و`offline` تستخدمان Android `SpeechRecognizer` للتسميع الصوتي، ويختلفان في تضمين صوت الحصري.
+هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد في Gradle نكهتان، `online` و`offline`، وكلتاهما تستخدم Android `SpeechRecognizer` للتسميع الصوتي. المنشور هو `online` (الإصدار 1.0.12، 5.51 ميجابايت، بلا صوت مضمَّن). أما `offline` فلم يبق لها في المستودع إلا الاسم: مجلد أصولها `app/src/offline/assets/quran/audio/` يحمل ملفَي manifest فقط، ولا توجد ملفات صوت في المستودع، فكل ما تحت هذا العنوان عن بناء Offline تاريخي.
 
-> **مهم:** المشروع مرشح **للاختبار الداخلي فقط**. لم تُثبت وثائق صريحة تسمح بإعادة توزيع Word أو خط KFGQPC أو تسجيل محمود خليل الحصري أو بيانات توقيت QUL المشتقة تجارياً أو علنياً.
+> **مهم:** التطبيق مجاني، ولا يُباع، وبلا إعلانات. بيان التراخيص الكامل لما هو مضمَّن وما يُطلب من الشبكة في [`app/src/main/assets/third_party_licenses/CREDITS.md`](app/src/main/assets/third_party_licenses/CREDITS.md)، ونسخة عامة منه: https://tarteelak-site.vercel.app/licences.html . لا تُضمَّن أي بيانات توقيت من QUL أو Tarteel. ولا توجد موافقة مكتوبة من مجمع الملك فهد لخط KFGQPC أو لنص المصحف: يُعتمد على نص الرخصة داخل ملف الخط، وعلى أن التطبيق مجاني ولا يُباع.
 
 الملفات الخارجية في هذا المستودع، ومصدر كل واحد منها وشروطه وما إذا كانت لدينا موافقة مكتوبة: [docs/THIRD_PARTY_FILES.md](docs/THIRD_PARTY_FILES.md).
 
@@ -14,7 +14,7 @@
 
 ## ماذا ستحقق في أول تشغيل؟
 
-بعد بناء APK مناسب، ستظهر صفحات Word الأولى 1–5 سريعاً من preview، ثم يكتمل تحميل النص والتخطيط والتوقيتات في الخلفية. يمكنك فتح السورة، التنقل RTL، إخفاء النص للتسميع، تشغيل الآية/السورة، واستخدام البسملة الافتتاحية كجملة مستقلة. في Online يحتاج صوت القراءة وSpeechRecognizer إلى الإنترنت. في Offline تكون قاعدة البيانات وأصوات الحصري داخل APK، بينما يحتاج التسميع الصوتي فقط إلى الإنترنت عبر SpeechRecognizer.
+بعد بناء APK مناسب، ستظهر صفحات Word الأولى 1–5 سريعاً من preview، ثم يكتمل تحميل النص والتخطيط والتوقيتات في الخلفية. يمكنك فتح السورة، التنقل RTL، إخفاء النص للتسميع، تشغيل الآية/السورة، واستخدام البسملة الافتتاحية كجملة مستقلة. في المنشور (`online`) يحتاج صوت القراءة وSpeechRecognizer إلى الإنترنت. توثيق `offline` أدناه تاريخي: لا صوت مضمَّن في المستودع.
 
 ## المتطلبات
 
@@ -24,7 +24,7 @@
 | Android SDK | platform/build tools 35 | نفسه |
 | جهاز Android | مطلوب للتجربة الحية، مع Internet للتعرف/الصوت | مطلوب للتجربة الحية؛ Internet للتعرف فقط، ولا يحتاج Internet لتشغيل الصوت المحلي |
 | صلاحية runtime | `RECORD_AUDIO` للتسميع الصوتي؛ `INTERNET` معلنة لـSpeechRecognizer والصوت | `RECORD_AUDIO` للتسميع الصوتي؛ `INTERNET` معلنة لـSpeechRecognizer فقط |
-| حجم الأصول | صغير نسبياً لأنه لا يحزم audio | كبير بسبب 6236 ملف M4A |
+| حجم الأصول | صغير: لا صوت مضمَّن | لا صوت مضمَّن في المستودع؛ التوثيق تاريخي |
 
 ## خريطة المشروع
 
@@ -37,7 +37,7 @@
 | `app/src/main/assets/quran/quran-meta-data.xml` | metadata تنظيم السور والصفحات والأجزاء |
 | `app/src/main/res/font/kfgqpc_hafs_uthmanic_script.ttf` | الخط المرئي المضمّن |
 | `app/src/main/java/.../data/` | repository، matcher، trackers، sessions، audio player |
-| `app/src/offline/assets/quran/audio/husary_aac/` | M4A Offline محلية، تدخل APK فقط؛ MP3 المصدر خارج repository |
+| `app/src/offline/assets/quran/audio/` | ملفا manifest فقط (`husary_manifest.json` و`husary_aac_manifest.json`)؛ لا ملفات صوت في المستودع |
 | `scripts/` | توليد/تحقق Word وtiming وaudio manifests والتدقيق |
 | `docs/` | provenance، حقوق، التقارير، matrix، release notes |
 | `AI_CONTEXT.md` | السياق الهندسي الكامل للـagent/maintainer |
@@ -73,7 +73,7 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 /home/ubuntu/tools/gradle-8.10.2/bin/gradle :app:assembleOfflineDebug --no-daemon
 ```
 
-يتطلب Offline وجود 6236 ملف M4A محلياً في `app/src/offline/assets/quran/audio/husary_aac/`. لا يحتاج هذا العقد إلى Sherpa أو FastConformer أو model. MP3 المصدر للتدقيق/التحويل موجود خارج repository في `../quran-husary-mp3-source/`، ولا يدخل APK. الملفات الكبيرة لا تدخل Git history، بل تُجهز في بيئة البناء أو تُنشر كـRelease artifact عندما تسمح الحقوق.
+هذا القسم تاريخي. المستودع لا يحمل ملفات صوت، و`app/src/offline/assets/quran/audio/` فيه ملفا manifest فقط. المنشور هو `online`. ولا يحتاج أي بناء إلى Sherpa أو FastConformer أو model.
 
 إذا ظهر `SDK location not found`، تحقق من `ANDROID_SDK_ROOT` ووجود `platforms/android-35`. إذا ظهر خطأ `javac`، استخدم JDK كاملاً لا JRE. إذا ظهر نقص M4A في Offline، شغّل validators قبل إعادة البناء ولا تنشئ ملفات placeholder.
 
@@ -83,7 +83,7 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 
 البسملة الافتتاحية مستقلة في جميع السور التي تحتاجها، ولا تُضاف إلى `allAyahs`. الفاتحة لها صفها القرآني الخاص، والتوبة لا تُفتتح ببسملة مستقلة. ينطبق ذلك على الصوت والكتابة؛ `OpeningBasmalaProgressTrackerTest` يثبت أن `بسم الله الرحيم` لا يجعل `الرحيم` صحيحة عند حذف `الرحمان`.
 
-عند تشغيل آية كاملة يبدأ المشغل من offset صفر، لا من أول QUL word cue؛ هذا يمنع قص بداية الآية عندما يبدأ أول cue متأخراً. تصحيح كلمة منفردة يبقى مقيداً بنافذة QUL وبـgap-aware padding لا يتجاوز 120ms داخل الصمت. وإذا كان cue الأول أو الأخير قصيراً جداً وتفصله فجوة كبيرة عن جاره، يستخدم `TimingWordMapper` نافذة تقديرية آمنة من حدود الجار بدلاً من تشغيل صمت أو tail قصير. مدة `MediaPlayer` الفعلية تقيد النهاية إذا اختلفت مدة M4A/MP3 قليلاً عن cue integer. هذا تحسين آلي محدود وليس إثباتاً لاستماع بشري لكل الكلمات.
+عند تشغيل آية كاملة يبدأ المشغل من offset صفر، لا من أول cue للتوقيت؛ هذا يمنع قص بداية الآية عندما يبدأ أول cue متأخراً. التوقيتات تأتي من مقاطع Quran Foundation للتلاوة المختارة (`WordTimingRepository`)، وتُحفظ مع الصوت المنزَّل، ولا تُضمَّن في التطبيق. تصحيح كلمة منفردة يبقى مقيداً بنافذة التوقيت وبـgap-aware padding لا يتجاوز 120ms داخل الصمت. وإذا كان cue الأول أو الأخير قصيراً جداً وتفصله فجوة كبيرة عن جاره، يستخدم `TimingWordMapper` نافذة تقديرية آمنة من حدود الجار بدلاً من تشغيل صمت أو tail قصير. مدة `MediaPlayer` الفعلية تقيد النهاية إذا اختلفت مدة الملف الصوتي قليلاً عن cue integer. هذا تحسين آلي محدود وليس إثباتاً لاستماع بشري لكل الكلمات.
 
 ### وضع التسميع بالكتابة
 
@@ -92,6 +92,8 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 اختر «بالكتابة» داخل بطاقة «حفظ وتسميع القرآن» في تبويب الحفظ أو القراءة. اضغط «ابدأ التسميع» لتهيئة الموضع من دون طلب الميكروفون، ثم اكتب كلمة أو عدة كلمات أو آية واضغط «إرسال النص للتحقق». يستخدم التطبيق نفس `RecitationProgressTracker` المستخدم للصوت، ولذلك لا يسمح بالتخطي أو فتح آية لاحقة، ويحافظ على barrier والتصحيح وسجل الأخطاء. يمكن تبديل الوضع إلى «بالصوت» في أي وقت؛ عندها يطلب التطبيق `RECORD_AUDIO` ويستخدم Android SpeechRecognizer.
 
 ## التحقق من المصدر والأصول
+
+> أوامر الصوت وM4A في هذا القسم تاريخية: لا ملفات صوت في المستودع. أوامر التحقق من النص والتخطيط ومرجع النطق هي المستخدمة.
 
 نفّذ من جذر المشروع:
 
@@ -126,7 +128,7 @@ $AAPT dump permissions app/build/outputs/apk/offline/debug/app-offline-debug.apk
 unzip -l app/build/outputs/apk/offline/debug/app-offline-debug.apk | grep -E 'm4a|mp3|fastconformer|sherpa|third_party_licenses'
 ```
 
-Online المتوقع أن يحتوي `INTERNET` و`RECORD_AUDIO` وألا يحتوي M4A أو MP3 أو model أو Sherpa. Offline المتوقع أن يحتوي `INTERNET` و`RECORD_AUDIO` و6236 ملف M4A، وألا يحتوي model أو Sherpa أو MP3. في Offline تُستخدم الشبكة للتسميع الصوتي عبر SpeechRecognizer فقط. لا تسجل SHA أو الحجم في Release Notes إلا بعد final assemble ناجح.
+المنشور (`online`) المتوقع أن يحتوي `INTERNET` و`RECORD_AUDIO` وألا يحتوي M4A أو MP3 أو model أو Sherpa. أما سطور `offline` أعلاه فتاريخية: المستودع لا يحمل ملفات صوت. لا تسجل SHA أو الحجم في Release Notes إلا بعد final assemble ناجح.
 
 ## Git ونقطة quran V1
 
@@ -144,11 +146,16 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 
 ## الحقوق والخصوصية
 
-راجع `app/src/main/assets/third_party_licenses/NOTICE.md` و`docs/source-lock.md`.
+البيان الكامل والحديث: [`app/src/main/assets/third_party_licenses/CREDITS.md`](app/src/main/assets/third_party_licenses/CREDITS.md) و[`NOTICE.md`](app/src/main/assets/third_party_licenses/NOTICE.md)، ونسخة عامة على https://tarteelak-site.vercel.app/licences.html . ومجلد `third_party_notices/` في جذر المستودع سجل بحث قديم، حُدّث في 6 ديسمبر 2026 ليطابق البناء المنشور.
 
-بيانات السور والأجزاء والصفحات (`app/src/main/assets/quran/quran-meta-data.xml`) من مشروع Tanzil، برخصة المشاع الإبداعي بالنسب 3.0 (CC BY 3.0)، والمصدر وشروطه: [tanzil.net](https://tanzil.net) — [شروط الاستخدام](https://tanzil.net/download). الملف يُستخدم كما هو دون تغيير.
-
-وجود MIT/CC BY لمكوّن معين لا يمنح حقاً تلقائياً لإعادة توزيع Word أو الخط أو التسجيل أو timing المشتق. في كلا الإصدارين يرسل التسميع الصوتي صوت المستخدم إلى provider نظام Android وفق إعداد الجهاز؛ وضع الكتابة لا يرسل صوتاً. Offline يشغل صوت الحصري محلياً، ولم يُختبر SpeechRecognizer أو MediaPlayer على هاتف في هذه الجولة.
+- الشيفرة: MIT (انظر `LICENSE`).
+- نص المصحف وخط KFGQPC: لمجمع الملك فهد لطباعة المصحف الشريف، يُستخدمان دون تعديل، ولا توجد موافقة مكتوبة من المجمع؛ يُعتمد على نص الرخصة داخل ملف الخط وعلى أن التطبيق مجاني ولا يُباع.
+- بيانات القرآن والتلاوات والتفسير: Quran Foundation وفق شروط المطورين. التطبيق لا يستضيف الصوت ولا يعيد توزيعه.
+- توقيتات الكلمات في مرجع النطق: من quran-align لصاحبه Collin Fair، برخصة CC BY 4.0، مع إعادة ربط المقاطع بكلمات التطبيق وتسوية ست آيات (2:181، 8:6، 13:37، 15:7، 27:20، 36:22). لا كود من quran-align في التطبيق، بيانات التوقيت فقط.
+- توقيتات الحصري: من مقاطع Quran Foundation للتلاوة 6، تُقرأ عند التشغيل. ولا تُضمَّن أي بيانات توقيت من QUL أو Tarteel.
+- بيانات السور والأجزاء والصفحات (`app/src/main/assets/quran/quran-meta-data.xml`) من مشروع Tanzil، برخصة المشاع الإبداعي بالنسب 3.0 (CC BY 3.0)، والمصدر وشروطه: [tanzil.net](https://tanzil.net) — [شروط الاستخدام](https://tanzil.net/download). الملف يُستخدم كما هو دون تغيير.
+- التعرف على الصوت: خدمة التعرف الخاصة بنظام أندرويد، وسياسة مزوّدها تنطبق على الصوت؛ لا نموذج مضمَّن.
+- المكتبات المحزومة: Apache 2.0.
 
 ## صدقة جارية
 
@@ -175,11 +182,11 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 | ADB/اختبار ميكروفون/MediaPlayer حي | مؤجل؛ لا يُدّعى نجاحه |
 | SpeechRecognizer في Offline مع الشبكة متاحة | مؤجل؛ لا يوجد هاتف في هذه الجولة |
 | final APK hashes/size/permissions للإصلاح التصحيحي | مثبت؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md` |
-| GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`، والحالة internal testing only |
+| GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`. هذه الحالة تاريخية؛ حالة التراخيص الحالية في `CREDITS.md` |
 
 ## مراجع
 
-[1]: https://qul.tarteel.ai/resources/recitation/112 "QUL Husary recitation source"
+[1]: https://qul.tarteel.ai/resources/recitation/112 "QUL Husary recitation source (مرجع تاريخي؛ لا تُضمَّن بيانات توقيت QUL في التطبيق)"
 [2]: https://developer.android.com/reference/android/speech/SpeechRecognizer "Android SpeechRecognizer"
 [3]: https://github.com/GovarJabbar/Quran-PNG/tree/master "Quran-PNG external reference"
 [4]: https://github.com/quran/quran.com-images/tree/master "quran.com-images external reference"

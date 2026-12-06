@@ -1,6 +1,6 @@
 # RECOVERY: Quran study app reclone (private)
 
-No secrets are in this file. Last updated 2026-11-27 (after the build box was wiped once).
+No secrets are in this file. Last updated 2026-12-06 (release keystore corrected: `tarteelak.jks`, not `reclone-release.jks`).
 
 App id `com.example.quranoffline.apiaudioreclone`. Flavors: online, offline. Compose UI, whole app RTL.
 
@@ -11,8 +11,9 @@ App id `com.example.quranoffline.apiaudioreclone`. Flavors: online, offline. Com
 | Source code, all commits, tags apk-v12 to apk-v20.1 | Private GitHub repo `ysrg2003/quran-reclone-private`, branch `main` | `git clone https://github.com/ysrg2003/quran-reclone-private.git` (needs the GitHub login in the Instinct vault, entry "GitHub PAT for Yousef reels stock git uploads"). |
 | Source bundle (offline copy) | Drive folder `1pPFP2ascGIQfE9uERpv-sgBEMtiiWIAY`, files `quran-reclone-full-v20.1wip.bundle.part00..02` and `SOURCE_BUNDLE_v20.1wip_SHA256.txt` | Download all parts, `cat ...part* > b.bundle`, check the sha256 in the txt, `git clone b.bundle src`. This one is the state at v20.1 work-in-progress. Newer work is only on GitHub. |
 | Old v11 bundle | Drive: `quran-reclone-source-20261126-2354.bundle.part00..02` | Same steps. Stops at v11 (old). |
-| Release keystore | Drive folder above: `reclone-release.jks` (alias `reclone`) | Download. Never commit it. |
-| Keystore password | Drive folder above: `reclone-release.jks.password.txt` | Download. Move it somewhere safer than next to the keystore if you can. |
+| Release keystore (signs the published app `com.tarteelak`) | Drive folder above: `tarteelak.jks` (file id `1N_O-iBZd-6vldoZEJNiczU8YM1t17pvK`, 4,266 bytes, uploaded 2026-12-01 02:37, alias `reclone`, cert sha256 `9991c42a…a958`) | Download. Never commit it. |
+| Release keystore password | Drive folder above: `tarteelak.jks.password.txt` (file id `1sTtyZxTv3EVUJLg0CcJZDmeaSdAklIhd`) | Download. Move it somewhere safer than next to the keystore if you can. |
+| Older keystore (NOT the published app) | Drive folder above: `reclone-release.jks` (alias `reclone`, cert sha256 `e4c456fc…ff5e`) | This is the key in the CI secret `RECLONE_KS_B64`. It cannot update the published app: the phone refuses a different signature. |
 | Signed APKs, one per release | Drive folder above, `quran-reclone-*-v<N>-private.apk` | Each APK is listed in `VERSION_INDEX.md` with sha256, size, commit and tag. v12 to v20 are signed with the OLD debug key (lost). v20.1 and later use the new release key (cert sha256 `e4c456fc66939c6325619cd5013bd599fbf0da679c9a73fbdc18f769fec9ff5e`). The two keys differ, so v20 to v20.1 needs an uninstall. |
 | Release log | Drive: `VERSION_INDEX.md`, `REGRESSION_V12.md` | Download the newest copy (by modified time). |
 | Per-surah audio sizes | Generated into `data/AudioPackSizes.kt` (in git) | Source of truth is the file in git. To re-measure: HEAD each `https://mirrors.quranicaudio.com/everyayah/Husary_64kbps/SSSAAA.mp3`, sum `Content-Length` per surah (total 1,229,657,563 bytes). |
@@ -45,7 +46,16 @@ export RECLONE_KS=/path/to/reclone-release.jks
 export RECLONE_KS_PASS=<contents of reclone-release.jks.password.txt>
 ```
 
-Alias is `reclone`. Expected cert sha256: `e4c456fc66939c6325619cd5013bd599fbf0da679c9a73fbdc18f769fec9ff5e`. If the cert differs, stop: you are signing with the wrong key and the phone will refuse the update.
+Alias is `reclone`. The published app (`com.tarteelak`, 1.0.9 and later, including 1.0.12) is signed with `tarteelak.jks`, cert sha256 `9991c42af435d983bf1b47a4ff0e95f02fb92d2998e6ba71dae3d8b55b08a958` (CN=Tarteelak, O=Tarteelak, 4096-bit RSA). If the cert differs, stop: you are signing with the wrong key and the phone will refuse the update.
+
+## Which key signs what (read this before any release)
+
+There are two keystores, and they are not interchangeable.
+
+- `tarteelak.jks`, cert `9991c42a…a958`: signs the published app `com.tarteelak`. Every build a user can install over an existing installation must use this key.
+- `reclone-release.jks`, cert `e4c456fc…ff5e`: the earlier key for `com.example.quranoffline.apiaudioreclone`. It is what the repository secret `RECLONE_KS_B64` holds, so any CI-only build comes out signed with it.
+
+Consequence: a CI build is fine for compiling and for unit tests, but its APK will not install over the published app. The published 1.0.12 was signed locally in the build sandbox with `tarteelak.jks`, not by CI, because the repository token cannot write CI secrets. To hand out an installable build, either re-sign the CI artifact with `tarteelak.jks` (`apksigner sign --ks tarteelak.jks --ks-key-alias reclone --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true`) and verify the cert is `9991c42a…a958`, or sign the release build locally with `RECLONE_KS` pointing at `tarteelak.jks`.
 
 ## Creating a new signing key (only if the release key is lost)
 

@@ -919,7 +919,41 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             correctionFirstWordInAyah = -1,
             notice = if (state.value.inputMode == RecitationInputMode.TYPING) "وضع الكتابة جاهز؛ أدخل النص ثم اضغط إرسال." else "جارٍ التعرف عبر الإنترنت؛ لا يُحفظ صوتك في التطبيق.",
         )
-        if (!writingModeActive) startRecognitionOrSilent()
+        // v26: the first correction of a session used to pay two network fetches (the surah's timings and the whole
+        // ayah file of the word clip). Warm both while the recognizer starts, so the first correction plays at once.
+        if (!writingModeActive) { warmSessionAssets(startAyahIndex); startRecognitionOrSilent() }
+    }
+
+    /**
+     * v26: what the first correction of a session needs, fetched while the session starts and off the main thread: the
+     * surah's word timings and the ayah files of the ayah it starts on and the next one. Both are kept afterwards
+     * (timings in memory and on disk, audio on disk), so the first correction no longer waits for the network.
+     * Failures are silent: a correction still works, it just pays the fetch at that moment, as it did before.
+     */
+    private fun warmSessionAssets(startAyahIndex: Int) {
+        val ayahs = state.value.allAyahs
+        val start = ayahs.getOrNull(startAyahIndex) ?: return
+        val next = ayahs.getOrNull(startAyahIndex + 1)
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { loadSurahTimings(start.surah) }
+                if (!BuildConfig.OFFLINE_DISTRIBUTION) {
+                    runCatching { assetManager.downloadAyah(start.surah, start.ayah) }
+                    if (next != null) runCatching { assetManager.downloadAyah(next.surah, next.ayah) }
+                }
+            }
+        }
+    }
+
+    /**
+     * v26: keep the correction clip of the ayah being recited ready. The word clip is cut from the ayah's own file, and
+     * that file was fetched whole the first time a correction landed on a new ayah. One file per ayah, fetched once,
+     * off the main thread, silent on failure.
+     */
+    private fun warmAyahAudio(ayahIndex: Int) {
+        if (BuildConfig.OFFLINE_DISTRIBUTION) return
+        val ayah = state.value.allAyahs.getOrNull(ayahIndex) ?: return
+        viewModelScope.launch { withContext(Dispatchers.IO) { runCatching { assetManager.downloadAyah(ayah.surah, ayah.ayah) } } }
     }
 
     fun startTypedRecitation() {
@@ -1230,6 +1264,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                     correctionFirstWordInAyah = correction?.localWordIndex ?: previousState.correctionFirstWordInAyah,
                     notice = openingBasmalaNotice ?: "يتم التحقق عبر Android SpeechRecognizer عبر الإنترنت؛ لا يُحفظ صوتك في التطبيق.",
                 )
+                if (result.currentAyahIndex != previousState.currentAyahIndex) warmAyahAudio(result.currentAyahIndex)
                 if (update.isFinal || update.segmentCompleted) persistCheckpoint(result.currentAyahIndex, result.currentWordInAyah)
                 if (tasmeeEndIndex >= 0 && result.currentAyahIndex > tasmeeEndIndex && correction == null) {
                     stopListening(revealText = true) // v25.47: nothing stays hidden after the range is finished

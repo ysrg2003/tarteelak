@@ -27,7 +27,7 @@ object WordTimingRepository {
     fun surahMap(store: AudioPackStore, reciterId: Int, surah: Int): Map<Int, List<Seg>>? {
         val k = "$reciterId:$surah"
         cache[k]?.let { return it }
-        val map = readFile(store, surah) ?: fetchSurah(reciterId, surah)?.also { saveIfDownloaded(store, surah, it) } ?: return null
+        val map = readFile(store, surah) ?: fetchSurah(reciterId, surah)?.also { save(store, surah, it) } ?: return null
         cache[k] = map
         return map
     }
@@ -36,17 +36,20 @@ object WordTimingRepository {
     fun saveForDownload(store: AudioPackStore, reciterId: Int, surah: Int): Boolean {
         if (store.timingsFile(surah).isFile) return true
         val m = fetchSurah(reciterId, surah) ?: return false
-        saveIfDownloaded(store, surah, m)
+        save(store, surah, m)
         cache["$reciterId:$surah"] = m
         return store.timingsFile(surah).isFile
     }
 
-    private fun saveIfDownloaded(store: AudioPackStore, surah: Int, m: Map<Int, List<Seg>>) {
-        if (store.surahCount(surah) == 0) return
+    /**
+     * v26: the timings are always kept, not only when the surah's audio is downloaded. They were dropped for every
+     * surah that was not downloaded, so the first correction of each session re-fetched the whole surah's timings.
+     */
+    internal fun save(store: AudioPackStore, surah: Int, m: Map<Int, List<Seg>>) {
         try {
             val o = JSONObject()
             m.forEach { (a, segs) -> o.put(a.toString(), JSONArray().also { arr -> segs.forEach { arr.put(JSONArray().put(it.wordPos).put(it.startMs).put(it.endMs)) } }) }
-            val f = store.timingsFile(surah); val tmp = File(f.parentFile, f.name + ".tmp")
+            val f = store.timingsFile(surah); f.parentFile?.mkdirs(); val tmp = File(f.parentFile, f.name + ".tmp")
             tmp.writeText(o.toString()); tmp.renameTo(f)
         } catch (e: Exception) { }
     }

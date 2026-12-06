@@ -100,6 +100,10 @@ class RecitationProgressTracker(
     // Consecutive issues counted across recognizer segments, not only inside one segment (v24.6).
     private var consecutiveIssueAyah = -1
     private var consecutiveIssues = 0
+    // Last live preview handed to the UI, so an unchanged partial reuses the same object instead of rebuilding a
+    // 77k-word list on every recognizer partial (about 8 per second while someone is reciting).
+    private var lastPreviewKey: List<Pair<Int, String>> = emptyList()
+    private var lastPreviewEvaluation: RecitationEvaluation? = null
     private var cachedEvaluation = RecitationEvaluation(
         words = evaluationWords.toList(),
         matched = 0,
@@ -255,9 +259,18 @@ class RecitationProgressTracker(
 
         var shownEvaluation = cachedEvaluation
         var liveWordIndex = -1
+        if (stable) {
+            lastPreviewKey = emptyList()
+            lastPreviewEvaluation = null
+        }
         if (!stable && input.livePreview) {
             val live = previewLiveWords(suffixAfterCommitted(tokens))
-            if (live.isNotEmpty()) {
+            if (live == lastPreviewKey && live.isNotEmpty()) {
+                shownEvaluation = lastPreviewEvaluation ?: cachedEvaluation
+                liveWordIndex = live.last().first
+                spokenGlobalWordIndex = liveWordIndex
+            } else if (live.isNotEmpty()) {
+                lastPreviewKey = live
                 val shown = ArrayList(cachedEvaluation.words)
                 var gained = 0
                 live.forEach { (global, observed) ->
@@ -274,6 +287,7 @@ class RecitationProgressTracker(
                     missing = cachedEvaluation.missing,
                     unexpected = cachedEvaluation.unexpected,
                 )
+                lastPreviewEvaluation = shownEvaluation
                 liveWordIndex = live.last().first
                 spokenGlobalWordIndex = liveWordIndex
             }

@@ -1,6 +1,7 @@
 package com.example.quranoffline.data
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
@@ -107,6 +108,43 @@ object RecognizerForms {
     }
 
     /** Forms from the stored copy, for the ayahs [wordCounts] describes. Empty when nothing is stored yet. Never throws. */
+    /**
+     * The merged forms the app last had, kept in the app's files folder but outside both the fetched copies and the
+     * parsed cache. A parsed-cache rebuild happens on every APK update (ParsedCache.signature includes the package's
+     * lastUpdateTime); without this file an update taken while the content host is unreachable would rebuild the
+     * Quran text with no comparison forms at all, and every word whose recogniser spelling differs from the spoken
+     * reference would start being rejected.
+     */
+    fun appliedFile(context: Context): File =
+        File(context.applicationContext.filesDir, "recognizer_forms_applied.json")
+
+    fun saveApplied(file: File, forms: Map<String, List<String>>) {
+        if (forms.isEmpty()) return
+        runCatching {
+            val root = JSONObject()
+            forms.forEach { (key, list) -> root.put(key, JSONArray(list)) }
+            val tmp = File(file.parentFile, file.name + ".part")
+            tmp.writeText(root.toString())
+            tmp.renameTo(file)
+        }
+    }
+
+    /** Reads the saved copy, keeping only ayahs whose word count still matches. Never throws. */
+    fun readApplied(file: File, wordCounts: Map<String, Int>): Map<String, List<String>> = runCatching {
+        if (!file.isFile) return@runCatching emptyMap<String, List<String>>()
+        val root = JSONObject(file.readText())
+        val out = HashMap<String, List<String>>(wordCounts.size * 2)
+        for (key in root.keys()) {
+            val expected = wordCounts[key] ?: continue
+            val arr = root.optJSONArray(key) ?: continue
+            if (arr.length() != expected) continue
+            val list = ArrayList<String>(arr.length())
+            for (i in 0 until arr.length()) arr.optString(i, "").takeIf { it.isNotEmpty() }?.let { list.add(it) }
+            if (list.size == expected) out[key] = list
+        }
+        out
+    }.getOrDefault(emptyMap())
+
     fun readCached(context: Context, wordCounts: Map<String, Int>): Map<String, List<String>> = runCatching {
         val verses = HashMap<String, List<String>>(wordCounts.size * 2)
         val files = dir(context).listFiles()?.sortedBy { it.name } ?: return@runCatching emptyMap<String, List<String>>()

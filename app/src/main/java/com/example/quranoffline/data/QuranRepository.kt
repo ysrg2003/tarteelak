@@ -69,7 +69,17 @@ class QuranRepository(
      * ayahs that cannot be aligned keep theirs even when it does.
      */
     private fun withRecognizerForms(base: List<QuranAyah>): List<QuranAyah> {
-        val forms = RecognizerForms.readCached(appContext, RecognizerForms.wordCounts(base))
+        val counts = RecognizerForms.wordCounts(base)
+        val applied = RecognizerForms.appliedFile(appContext)
+        var forms = RecognizerForms.readCached(appContext, counts)
+        if (forms.isNotEmpty()) {
+            // Keep a copy outside the parsed cache: a later APK update rebuilds that cache, and the content host may
+            // be unreachable at that moment.
+            RecognizerForms.saveApplied(applied, forms)
+        } else {
+            // No fetched copy at hand. Reuse the forms the app last applied rather than dropping them.
+            forms = RecognizerForms.readApplied(applied, counts)
+        }
         if (forms.isEmpty()) return base
         lastSpacedForms = forms.values.flatten().filter { it.contains(' ') }
         RecognizerForms.registerSpaced(forms)

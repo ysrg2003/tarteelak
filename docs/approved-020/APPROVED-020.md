@@ -90,6 +90,19 @@ Telegram, 6 December 2026: message 67270157, "ركبت وكله شغال بشك�
 properly), and message 67270160, approving this build as approved copy 20 with the documentation and the notes.
 The phone checks are his; nothing beyond what he reported is claimed here.
 
+## Site publishing path
+
+The site repo `ysrg2003/tarteelak-site` (branch `main`) is updated by a normal `git push`. The fine-grained GitHub
+token in the build sandbox now carries Contents read and write on both `tarteelak` and `tarteelak-site`; this was
+checked on 6 December 2026 with a blob create on each repo (201 on both). The token itself is never stored in either
+repo or in this record. For the next copy, update the download URLs, version strings and sizes in `index.html`,
+`articles/*.html` and `llms.txt`, then push to `main`.
+
+Site state for copy 20: commit `32f1a47` pushed 6 December 2026. GitHub Pages
+(`ysrg2003.github.io/tarteelak-site`) serves 1.0.12 and the `tarteelak-v1.0.12` asset URL. The Vercel address
+(`tarteelak-site.vercel.app`, the page's canonical URL) was still serving 1.0.11 after the push; its deploy source was
+not confirmed when this was written.
+
 ## Known limits carried into this copy
 
 - Word timings for every reciter need the network the first time a surah is opened in a session. Text, page layout

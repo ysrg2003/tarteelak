@@ -307,7 +307,8 @@ private fun annotatedWordReferenceLine(
             val word = ayah.words.getOrNull(localIndex) ?: return@forEach
             val wordEval = evaluation?.words?.getOrNull(wordOffsets.getOrNull(ayahIndex)?.plus(localIndex) ?: -1)
             val status = wordEval?.status
-            val color = statusHighlightColor(status)
+            val globalNow = wordOffsets.getOrNull(ayahIndex)?.plus(localIndex) ?: -1
+            val color = if (state.listening && status == WordStatus.MATCHED && globalNow == state.currentSpokenWordIndex) Color(com.example.quranoffline.data.WordDisplayRules.LIVE) else statusHighlightColor(status)
             if (color != null && inSel) ranges += Triple(start, end, color)
             val show = if (selKeys != null) false else (!hiddenMode || com.example.quranoffline.data.WordDisplayRules.pageWordVisible(true, status, wordEval?.observed != null))
             if (show) visible += start to end

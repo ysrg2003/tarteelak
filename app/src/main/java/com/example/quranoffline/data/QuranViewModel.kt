@@ -1154,6 +1154,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                         isFinal = update.isFinal,
                         segmentCompleted = update.segmentCompleted,
                         endOfUtterance = update.endOfUtterance,
+                        livePreview = true,
                     ),
                 )
                 val crossedToNewSurah = crossedIntoRequiredBasmala(previousState.currentAyahIndex, result.currentAyahIndex)

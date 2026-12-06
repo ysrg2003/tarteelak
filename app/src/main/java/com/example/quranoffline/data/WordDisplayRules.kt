@@ -8,10 +8,11 @@ object WordDisplayRules {
     const val ERROR = 0xFFFFDDD8L            // red: wrong, extra or missing word
     const val UNCERTAIN = 0xFFFFF0C9L        // yellow
     const val CURRENT = 0xFFDFF1E5L          // word being said now
+    const val LIVE = 0xFFCFE6FAL             // word just heard live, not yet confirmed by the final pass
     const val NONE = 0x00000000L             // transparent
 
     fun background(status: WordStatus?, isCurrent: Boolean): Long = when (status) {
-        WordStatus.MATCHED -> MATCHED
+        WordStatus.MATCHED -> if (isCurrent) LIVE else MATCHED
         WordStatus.EXTRA_OR_UNEXPECTED, WordStatus.MISSING -> ERROR
         WordStatus.UNCERTAIN -> UNCERTAIN
         null -> if (isCurrent) CURRENT else NONE

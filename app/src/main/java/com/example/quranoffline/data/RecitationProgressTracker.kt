@@ -9,6 +9,8 @@ data class RecitationProgressInput(
     val segmentCompleted: Boolean,
     /** The recognizer ended an utterance: a trailing token that is only the start of the expected word is judged now (v25.6). */
     val endOfUtterance: Boolean = false,
+    /** Live per-word preview on partial results. Read-only: never changes committed state; the final pass decides. Off by default (opening-basmala tracker, tests). */
+    val livePreview: Boolean = false,
 )
 
 enum class CorrectionKind {
@@ -46,6 +48,8 @@ data class RecitationProgressResult(
     val correctedErrors: List<CorrectedRecitationError> = emptyList(),
     val currentAyahLocked: Boolean = false,
     val transcriptChanged: Boolean,
+    /** Global index of the last word accepted live from a partial result (-1 when none). Not committed. */
+    val liveWordIndex: Int = -1,
 )
 
 /**
@@ -249,12 +253,37 @@ class RecitationProgressTracker(
             cachedEvaluation = buildEvaluation()
         }
 
+        var shownEvaluation = cachedEvaluation
+        var liveWordIndex = -1
+        if (!stable && input.livePreview) {
+            val live = previewLiveWords(suffixAfterCommitted(tokens))
+            if (live.isNotEmpty()) {
+                val shown = ArrayList(cachedEvaluation.words)
+                var gained = 0
+                live.forEach { (global, observed) ->
+                    val old = shown.getOrNull(global) ?: return@forEach
+                    if (old.status == WordStatus.UNCERTAIN) {
+                        shown[global] = WordEvaluation(old.expected, observed, WordStatus.MATCHED)
+                        gained++
+                    }
+                }
+                shownEvaluation = RecitationEvaluation(
+                    words = shown,
+                    matched = cachedEvaluation.matched + gained,
+                    uncertain = cachedEvaluation.uncertain - gained,
+                    missing = cachedEvaluation.missing,
+                    unexpected = cachedEvaluation.unexpected,
+                )
+                liveWordIndex = live.last().first
+                spokenGlobalWordIndex = liveWordIndex
+            }
+        }
         val spokenWord = rawLastToken(input.transcript)
         val currentGlobal = currentGlobalWordIndex()
         val resolvedErrors = correctedErrors.toList()
         correctedErrors.clear()
         return RecitationProgressResult(
-            evaluation = cachedEvaluation,
+            evaluation = shownEvaluation,
             currentAyahIndex = currentAyahIndex,
             currentWordInAyah = nextWordInAyah,
             currentGlobalWordIndex = currentGlobal,
@@ -264,7 +293,28 @@ class RecitationProgressTracker(
             correctedErrors = resolvedErrors,
             currentAyahLocked = currentAyahHasUnresolvedError(),
             transcriptChanged = changed,
+            liveWordIndex = liveWordIndex,
         )
+    }
+
+    /**
+     * Read-only look-ahead for partial results: the in-order run of expected words (current ayah only, from the
+     * committed position) that the partial tokens match exactly. Stops at the first token that is not the next expected
+     * word, so a live guess can never accept a word the verse does not have there. Touches no committed state.
+     */
+    private fun previewLiveWords(newTokens: List<String>): List<Pair<Int, String>> {
+        if (awaitingResume || pendingWordPrefix != null || muqattaatLeftover.isNotEmpty()) return emptyList()
+        if (currentAyahIndex !in ayahs.indices || currentAyahHasUnresolvedError()) return emptyList()
+        val size = ayahs[currentAyahIndex].words.size
+        val out = ArrayList<Pair<Int, String>>()
+        var local = nextWordInAyah
+        for (token in newTokens) {
+            if (local >= size) break
+            if (!matchesWord(currentAyahIndex, local, token)) break
+            out += (ayahStarts[currentAyahIndex] + local) to token
+            local++
+        }
+        return out
     }
 
     fun globalWordIndex(ayahIndex: Int, localWordIndex: Int): Int? {

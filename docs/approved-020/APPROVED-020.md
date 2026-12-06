@@ -28,6 +28,15 @@ The certificate and public key are the same as the published 1.0.11 asset, so th
 second app. 1.0.11 was 6,332,814 bytes with versionCode 38 / versionName 1.0.11; copy 20 is 819,636 bytes smaller,
 which is the QUL timing file leaving the APK.
 
+## Provenance of the tag
+
+The release tag `tarteelak-v1.0.12` points at commit `fe03378`, which sits on branch `ci-main-identity` rather than
+on `main`. Its tree at creation was identical to `main`'s `d305f13` (the same record committed to `main` by
+cherry-pick), and its `app/` tree is identical to copy 19's commit `7b6ea0f`, so the tag carries exactly the source
+this record describes. The tag was left where it was pushed: moving a pushed tag means deleting and re-creating it,
+which the standing rules bar. Anything committed to `main` after `d305f13` is record-keeping only and does not
+change the built artifact.
+
 ## What copy 20 is, and what it is not
 
 The app source is copy 19's tree (commit 7b6ea0f, recorded in `docs/approved-019/APPROVED-019.md`) with no code

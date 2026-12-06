@@ -2081,9 +2081,9 @@ private fun SettingsScreen(
                         "تلاوات الآيات: تُبث أو تُنزَّل من مضيفات Quran Foundation مباشرة (verses.quran.com، mirrors.quranicaudio.com، audio.qurancdn.com). التطبيق لا يستضيف الصوت ولا يعيد توزيعه، والحق في التسجيلات للقراء ولناشريهم.",
                         "القراء: الحصري (مرتل ومعلِّم)، العفاسي، السديس، الشريم، الشاطري، الرفاعي، الطبلاوي، عبد الباسط (مرتل ومجوَّد)، المنشاوي (مرتل ومجوَّد).",
                         "صوت الكلمات: من Quran Foundation، ويُنزَّل على جهازك عند اختياره.",
-                        "توقيت الكلمات المستخدم في التصحيح: من Quran Foundation. وللحصري وحده ملف توقيت مضمَّن في التطبيق، مبني من Quranic Universal Library (qul.tarteel.ai)، وليس من محتوى Quran Foundation.",
+                        "توقيت الكلمات المستخدم في التصحيح: من مقاطع Quran Foundation للتلاوة المختارة، تُجلب عند التشغيل وتُحفظ مع الصوت المنزَّل. ولا يوجد ملف توقيت مضمَّن في التطبيق، ولا تُضمَّن أي بيانات توقيت من Quranic Universal Library (qul.tarteel.ai).",
                         "مرجع النطق والكلمات الذي يقارن به التطبيق تلاوتك: ملفات مبنية من بيانات مصحف المدينة لمجمع الملك فهد.",
-                        "توقيتات الكلمات في مرجع النطق: من quran-align لصاحبه Collin Fair، برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)، مع إعادة ربط مقاطعه بكلمات التطبيق وتسوية ست آيات.",
+                        "توقيتات الكلمات في مرجع النطق: من quran-align لصاحبه Collin Fair، برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)، مع إعادة ربط مقاطعه بكلمات التطبيق وتسوية ست آيات: 2:181، 8:6، 13:37، 15:7، 27:20، 36:22.",
                         "التفاسير: التفسير الميسر (مجمع الملك فهد)، الجامع لأحكام القرآن للقرطبي، معالم التنزيل للبغوي، التفسير الوسيط للطنطاوي، تفسير القرآن العظيم لابن كثير. تُطلب من Quran Foundation وتُحفظ على جهازك وتُحدَّث كل سبعة أيام.",
                         "صفحات المصحف وتخطيطها: تخطيط 604 صفحات من Quran Foundation، يُنزَّل من مضيف التطبيق الذي يحدّث نسخة منه.",
                         "بيانات السور والأجزاء والصفحات: من Tanzil برخصة CC BY 3.0.",
@@ -2116,7 +2116,7 @@ private fun SettingsScreen(
                     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("الحقوق وإشعارات المصادر", fontWeight = FontWeight.Bold, color = heading)
-                            Text("تتضمن النسخة إشعاراً بالمكونات المفتوحة المصدر وملاحظات الأصول التي تحتاج إذناً خاصاً قبل النشر العام أو التجاري.", color = Color(0xFF66736C), textAlign = TextAlign.Right)
+                            Text("تتضمن النسخة إشعاراً بالمكونات المفتوحة المصدر وبيان مصادر النص والخط والصوت والتوقيتات، مع ما لم يُمنح من إذن مكتوب. والبيان نفسه منشور على tarteelak-site.vercel.app/licences.html.", color = Color(0xFF66736C), textAlign = TextAlign.Right)
                             OutlinedButton(onClick = onShowLegalNotices, modifier = Modifier.fillMaxWidth()) { Text("عرض إشعارات المصادر") }
                             Text("المصدر: بيانات القرآن والصوت من Quran Foundation (quran.foundation)، والتلاوات لقرّائها المذكورين في إعدادات التنزيل. التطبيق لا يعيد استضافة الصوت.", color = Color(0xFF66736C), textAlign = TextAlign.Right)
                             val legalCtx = androidx.compose.ui.platform.LocalContext.current

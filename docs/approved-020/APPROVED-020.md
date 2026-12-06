@@ -98,6 +98,13 @@ checked on 6 December 2026 with a blob create on each repo (201 on both). The to
 repo or in this record. For the next copy, update the download URLs, version strings and sizes in `index.html`,
 `articles/*.html` and `llms.txt`, then push to `main`.
 
+The token is not durable. It lives only in the build sandbox at `/tmp/gh-tok`, and a sandbox reset removes it (other
+agents lost theirs twice on 6 December 2026). The saved vault login "GitHub token tarteelak-site" (site github.com)
+is the source: after a reset, first copy it back into the sandbox with `tools vault write-file --key password --name
+"GitHub token tarteelak-site"`, then write it to `/tmp/gh-tok`. If that is refused or the item is gone, ask the owner
+for a new token through a vault request, never in a chat or agent message. Check the token still reaches the site
+repo before relying on it.
+
 Site state for copy 20: commit `32f1a47` pushed 6 December 2026. GitHub Pages
 (`ysrg2003.github.io/tarteelak-site`) serves 1.0.12 and the `tarteelak-v1.0.12` asset URL. The Vercel address
 (`tarteelak-site.vercel.app`, the page's canonical URL) was still serving 1.0.11 after the push; its deploy source was

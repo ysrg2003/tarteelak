@@ -178,6 +178,7 @@ git diff --check
 | deferred | full linguistic listening/ASR audit of all 6236 files | metadata audit + two controlled samples فقط |
 | مثبت | final APK permissions/content/size/SHA | `docs/VERIFICATION_MATRIX.md` و`docs/RELEASE_NOTES_2026-08-27.md`؛ Online 23,415,576 bytes وOffline 1,300,252,702 bytes |
 | مثبت سابقاً | Git object audit ورفع المرشح السابق | `docs/GIT_OBJECT_AUDIT_2026-08-27.md` وGitHub Release؛ بعد commit الجديد يجب إعادة الفحص قبل push |
+| حدّ | لا يراعي التسميع أحكام التجويد ولا المدود | إقرار المالك، 7 ديسمبر 2026؛ مذكور في `README.md` والموقع |
 
 ## 12. بروتوكول agent قبل التعديل
 

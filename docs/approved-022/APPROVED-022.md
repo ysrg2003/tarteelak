@@ -75,6 +75,9 @@ published for copy 20 stays exactly as it was.
   and the device holds no saved copy, variant spellings are still refused.
 - The first-correction warm-up needs a moment to run after the session starts; a correction made in the first second
   can still wait for the fetch.
+- The recitation check does not account for tajweed rules or for madd (elongation): a madd held longer or shorter
+  than required is not counted as an error, and the app issues no tajweed judgement. Recorded as a limit of what the
+  build checks, not a defect of this copy; stated on the site, in `README.md` and in `AI_CONTEXT.md`.
 
 ## Related records
 

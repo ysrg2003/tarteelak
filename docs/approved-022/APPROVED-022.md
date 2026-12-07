@@ -9,6 +9,7 @@ CI, re-signed locally with the published release key, installed on the owner's p
 | Field | Value |
 |---|---|
 | Owner's words | «ممتاز اعتمد ك نسخة رقم 22 وارفع وحدث ووثق» |
+| Telegram message | 72191063, 7 December 2026 11:06 Cairo, in reply to the message that asked for the APK result |
 | Channel and time | Telegram, 7 December 2026 11:06 |
 | Scope of the approval | Record as copy 22, publish the release, update the site and the docs |
 

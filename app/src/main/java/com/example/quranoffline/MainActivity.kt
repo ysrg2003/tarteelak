@@ -118,6 +118,8 @@ import com.example.quranoffline.data.QuranAyahMetadata
 import com.example.quranoffline.data.QuranViewModel
 import com.example.quranoffline.data.CorrectionPhase
 import com.example.quranoffline.data.CorrectionSettings
+import com.example.quranoffline.data.LocalSpeechEngineStore
+import com.example.quranoffline.data.SpeechEngineKind
 import com.example.quranoffline.data.ResumePosition
 import com.example.quranoffline.data.RecitationInputMode
 import com.example.quranoffline.data.WordStatus
@@ -855,11 +857,40 @@ private fun ResumePosition.label(): String = when (this) {
 
 @Composable
 private fun EngineCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember { LocalSpeechEngineStore(context) }
+    var kind by remember { mutableStateOf(store.current()) }
+    val onDeviceAvailable = BuildConfig.QURANLAB_KEY.isNotBlank()
     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("محرك التسميع", fontWeight = FontWeight.Bold)
-            Text("في Online وOffline يستخدم التطبيق Android SpeechRecognizer؛ لذلك يحتاج التسميع الصوتي إلى اتصال بالإنترنت ولا يُحفظ صوتك داخل التطبيق.", color = Color(0xFF36584B))
-            Text("Online يضمّن قواعد البيانات والـpreview ويجلب صوت الحصري عند الحاجة. Offline يضمّن قواعد البيانات وأصوات الحصري كلها داخل التطبيق.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
+            Text("اختر كيف يسمع التطبيق تلاوتك أثناء التسميع.", color = Color(0xFF36584B))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterChip(
+                    selected = kind == SpeechEngineKind.ONLINE,
+                    onClick = { kind = SpeechEngineKind.ONLINE; store.save(SpeechEngineKind.ONLINE) },
+                    label = { Text("خدمة الهاتف") },
+                )
+                FilterChip(
+                    selected = kind == SpeechEngineKind.TAJWEEDFORMER,
+                    enabled = onDeviceAvailable,
+                    onClick = { kind = SpeechEngineKind.TAJWEEDFORMER; store.save(SpeechEngineKind.TAJWEEDFORMER) },
+                    label = { Text("على الجهاز") },
+                )
+            }
+            Text(
+                when (kind) {
+                    SpeechEngineKind.ONLINE ->
+                        "يستخدم Android SpeechRecognizer؛ يحتاج التسميع الصوتي إلى اتصال بالإنترنت ولا يُحفظ صوتك داخل التطبيق."
+                    SpeechEngineKind.TAJWEEDFORMER ->
+                        "يستخدم TajweedFormer على جهازك؛ يعمل التسميع بلا إنترنت بعد تنزيل النموذج مرة واحدة (نحو 57 ميغابايت) عند أول استخدام."
+                },
+                color = Color(0xFF36584B),
+            )
+            if (!onDeviceAvailable) {
+                Text("محرك الجهاز غير مفعّل في هذا الإصدار بعد، فيعمل التسميع بخدمة الهاتف.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
+            }
+            Text("التصحيح الآلي قد يخطئ ولا يغني عن معلّم متقن. محرك الجهاز من Quran Lab (TajweedFormer).", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
         }
     }
 }

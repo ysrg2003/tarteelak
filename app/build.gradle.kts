@@ -16,6 +16,9 @@ android {
         manifestPlaceholders["appLabel"] = System.getenv("RECLONE_APP_LABEL_HEX")?.let { h -> String(h.chunked(2).map { it.toInt(16).toByte() }.toByteArray(), Charsets.UTF_8) } ?: System.getenv("RECLONE_APP_LABEL") ?: "Quran Memorization Online"
         versionName = "1.0.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Quran Lab TajweedFormer apps key (on-device tasmee engine). Supplied at build time; never in the repository.
+        // Empty = the on-device engine is not activated in this build and tasmee uses the system recognizer.
+        buildConfigField("String", "QURANLAB_KEY", "\"" + (System.getenv("RECLONE_QURANLAB_KEY") ?: "") + "\"")
     }
 
     signingConfigs {
@@ -112,6 +115,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // Quran Lab TajweedFormer V4: on-device recitation recognition (Settings > Engine).
+    // The model itself downloads once per device through the SDK; it is not bundled in the APK.
+    implementation("ai.quranlab:tajweedformer:4.1.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 }

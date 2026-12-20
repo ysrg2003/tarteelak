@@ -1,19 +1,13 @@
 package com.example.quranoffline.data
 
 /**
- * Converts TajweedFormer phoneme tokens to the Arabic word text the existing
- * recitation judge consumes.
+ * Converts TajweedFormer phoneme tokens to readable Arabic words for display
+ * while a take runs, so the learner can follow their place.
  *
  * The model hears sounds, not words: consonants arrive as Arabic letters and
- * vowels as a/i/u (short) and aa/ii/uu (long). The judge compares against the
- * unvocalised spoken forms in the pronunciation reference (بسم، الرحمان…), so
- * short vowels are dropped and long vowels become their carrier letters.
- *
- * This is the bridge that lets the on-device engine reuse the current judge.
- * Its known limit: forms whose spelling carries letters the sound does not
- * (الله heard as لاه) depend on the matcher's normalisation. The planned
- * unit-level judge compares phonemes with the expected units directly and
- * removes this conversion entirely.
+ * vowels as a/i/u (short) and aa/ii/uu (long), so short vowels are dropped and
+ * long vowels become their carrier letters. This text is never judged: the
+ * feedback engine reads the take's heads against the expected units.
  */
 object PhonemeText {
 

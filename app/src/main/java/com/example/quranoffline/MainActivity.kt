@@ -3,6 +3,7 @@ package com.example.quranoffline
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -151,8 +152,34 @@ class MainActivity : ComponentActivity() {
     private val setupVisible = androidx.compose.runtime.mutableStateOf(false)
     private var closeSetup: (String) -> Unit = {}
 
+    /** Debug only: play the model's first sample clip and log what it heard and the diagnosis. */
+    private fun runQuranLabSample() {
+        androidx.lifecycle.lifecycleScope.launch {
+            runCatching {
+                val client = com.example.quranoffline.data.TajweedClientHolder.client(applicationContext)
+                val model = client.model()
+                val clip = model.sampleClips.first()
+                var heard = ""
+                model.listen(clip).chunks.collect { chunk ->
+                    if (chunk.decoded.isFinal) heard = chunk.decoded.text
+                }
+                android.util.Log.i("QuranLab", "sample ${clip.name} heard: $heard")
+                android.util.Log.i("QuranLab", client.diagnose().toJson())
+            }.onFailure { android.util.Log.e("QuranLab", "sample failed", it) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // On-device tasmee engine chosen: download its model ahead of first use, not at the
+        // first recitation. Debug builds also answer the quranlab_sample extra by playing a
+        // sample clip through the model and logging what it heard plus the diagnosis.
+        if (com.example.quranoffline.data.SpeechEngineFactory.onDeviceActive(applicationContext)) {
+            com.example.quranoffline.data.TajweedFormerSpeechSession.prefetch(applicationContext)
+        }
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("quranlab_sample", false) == true) {
+            runQuranLabSample()
+        }
         // First-open setup screen. The ViewModel is created here, now, so the real loading runs behind the screen (it used to be created lazily
         // by the main screen, which was not shown yet, so nothing ever advanced). The watchdog below is a main-looper timer outside Compose:
         // whatever state the bar, the layout download or the audio is in, the screen closes WATCHDOG_MS after the activity starts.
@@ -874,7 +901,11 @@ private fun EngineCard() {
                 FilterChip(
                     selected = kind == SpeechEngineKind.TAJWEEDFORMER,
                     enabled = onDeviceAvailable,
-                    onClick = { kind = SpeechEngineKind.TAJWEEDFORMER; store.save(SpeechEngineKind.TAJWEEDFORMER) },
+                    onClick = {
+                        kind = SpeechEngineKind.TAJWEEDFORMER
+                        store.save(SpeechEngineKind.TAJWEEDFORMER)
+                        com.example.quranoffline.data.TajweedFormerSpeechSession.prefetch(context)
+                    },
                     label = { Text("على الجهاز") },
                 )
             }
@@ -883,7 +914,7 @@ private fun EngineCard() {
                     SpeechEngineKind.ONLINE ->
                         "يستخدم Android SpeechRecognizer؛ يحتاج التسميع الصوتي إلى اتصال بالإنترنت ولا يُحفظ صوتك داخل التطبيق."
                     SpeechEngineKind.TAJWEEDFORMER ->
-                        "يستخدم TajweedFormer على جهازك؛ يعمل التسميع بلا إنترنت بعد تنزيل النموذج مرة واحدة (نحو 57 ميغابايت) عند أول استخدام."
+                        "يستخدم TajweedFormer على جهازك؛ يعمل التسميع بلا إنترنت بعد تنزيل النموذج مرة واحدة (نحو 57 ميغابايت). اقرأ الآية ثم توقف لحظة لتظهر المواضع التي تحتاج مراجعة. قد يسألك التطبيق إن كنت تريد مشاركة تسجيلات تلاوتك مع Quran Lab لتحسين النموذج، والاختيار لك."
                 },
                 color = Color(0xFF36584B),
             )

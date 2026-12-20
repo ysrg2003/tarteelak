@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Quran Lab apps key: CI supplies RECLONE_QURANLAB_KEY from its secret store; a local build
+// reads QURANLAB_KEY from local.properties (git-ignored). Never in the repository.
+val quranLabKey: String = System.getenv("RECLONE_QURANLAB_KEY")?.takeIf { it.isNotBlank() }
+    ?: java.util.Properties().apply {
+        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }.getProperty("QURANLAB_KEY", "")
+
 android {
     namespace = "com.example.quranoffline"
     compileSdk = 35
@@ -18,7 +25,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Quran Lab TajweedFormer apps key (on-device tasmee engine). Supplied at build time; never in the repository.
         // Empty = the on-device engine is not activated in this build and tasmee uses the system recognizer.
-        buildConfigField("String", "QURANLAB_KEY", "\"" + (System.getenv("RECLONE_QURANLAB_KEY") ?: "") + "\"")
+        buildConfigField("String", "QURANLAB_KEY", "\"" + quranLabKey + "\"")
     }
 
     signingConfigs {
@@ -39,6 +46,8 @@ android {
             signingConfig = if (System.getenv("RECLONE_KS") != null) signingConfigs.getByName("reclone") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
+            // TajweedFormer ships x86_64 for emulators; no phone has it, keep it out of release.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

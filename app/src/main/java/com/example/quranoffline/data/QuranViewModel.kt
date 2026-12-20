@@ -956,7 +956,10 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Starts the recognizer, or runs the session without one when there is no connection. Either way the tasmee is the same. */
     private fun startRecognitionOrSilent() {
-        if (MicStart.offlineNotice(hasInternet(getApplication<Application>())) == null) {
+        // The on-device engine needs no connection while reciting, so it starts offline too.
+        if (SpeechEngineFactory.onDeviceActive(getApplication()) ||
+            MicStart.offlineNotice(hasInternet(getApplication<Application>())) == null
+        ) {
             silentTasmee = false
             startRecognitionSession()
         } else {
@@ -995,7 +998,9 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        onlineSession = SpeechEngineFactory.create(getApplication(), guardedUpdate)
+        onlineSession = SpeechEngineFactory.create(getApplication(), guardedUpdate) {
+            state.value.allAyahs.getOrNull(state.value.currentAyahIndex)?.let { it.surah to it.ayah }
+        }
         onlineSession?.start()
     }
 
@@ -1072,6 +1077,16 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         when (update) {
             RecognitionUpdate.Started -> Unit
             is RecognitionUpdate.Text -> {
+                if (SpeechEngineFactory.onDeviceActive(getApplication())) {
+                    // On-device engine: while the take runs, show what was heard so the learner
+                    // follows their place. Nothing is marked right or wrong until the take ends
+                    // and the feedback engine reports (TakeFeedback).
+                    state.value = state.value.copy(
+                        rawTranscript = update.providerText,
+                        notice = "يستمع محرك الجهاز إلى الآية؛ تظهر النتيجة عند انتهاء التلاوة.",
+                    )
+                    return
+                }
                 openingBasmalaNotice = null
                 val previousState = state.value
                 // The comparison source is the recognizer callback candidate,
@@ -1241,6 +1256,71 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                     correctionWasListening = previousState.listening
                     pauseRecognitionForCorrection(correction)
                     playCorrection(correction)
+                }
+            }
+            is RecognitionUpdate.TakeFeedback -> {
+                val previousState = state.value
+                val ayahIndex = previousState.currentAyahIndex
+                val ayah = previousState.allAyahs.getOrNull(ayahIndex)
+                if (ayah == null || ayah.surah != update.surah || ayah.ayah != update.ayah) return
+                if (!update.judged) {
+                    state.value = previousState.copy(
+                        rawTranscript = update.heardText,
+                        notice = "سمع محرك الجهاز تلاوتك، لكن التحقق غير متاح لهذه الآية الآن.",
+                    )
+                    return
+                }
+                val evaluations = ayah.words.mapIndexed { index, word ->
+                    WordEvaluation(
+                        expected = word.text,
+                        observed = null,
+                        status = if (index in update.flaggedWords) WordStatus.MISSING else WordStatus.MATCHED,
+                    )
+                }
+                val evaluation = RecitationEvaluation(
+                    words = evaluations,
+                    matched = evaluations.count { it.status == WordStatus.MATCHED },
+                    uncertain = 0,
+                    missing = evaluations.count { it.status == WordStatus.MISSING },
+                    unexpected = 0,
+                )
+                if (update.flaggedWords.isEmpty()) {
+                    val nextIndex = (ayahIndex + 1).coerceAtMost(previousState.allAyahs.lastIndex)
+                    val nextAyah = previousState.allAyahs[nextIndex]
+                    val nextPage = previousState.metadata?.ayah(nextAyah.surah, nextAyah.ayah)?.page
+                        ?: previousState.currentPage
+                    val samePage = nextPage == previousState.currentPage && previousState.ayahs.isNotEmpty()
+                    val visible = if (samePage) {
+                        previousState.ayahs
+                    } else {
+                        previousState.metadata?.let { page(previousState.allAyahs, it, nextPage) }
+                            ?: previousState.ayahs
+                    }
+                    state.value = previousState.copy(
+                        ayahs = visible,
+                        currentPage = nextPage,
+                        pageWordOffset = if (samePage) {
+                            previousState.pageWordOffset
+                        } else {
+                            globalWordOffset(previousState.allAyahs, visible.firstOrNull())
+                        },
+                        rawTranscript = update.heardText,
+                        evaluation = evaluation,
+                        currentAyahIndex = nextIndex,
+                        currentWordInAyah = 0,
+                        currentWordIndex = progressTracker?.globalWordIndex(nextIndex, 0) ?: -1,
+                        recitationCursor = progressTracker?.globalWordIndex(nextIndex, 0)
+                            ?: previousState.recitationCursor,
+                        notice = "أحسنت، لم يرصد محرك الجهاز خطأ في الآية. تابع الآية التالية.",
+                    )
+                    persistCheckpoint(nextIndex, 0)
+                } else {
+                    state.value = previousState.copy(
+                        rawTranscript = update.heardText,
+                        evaluation = evaluation,
+                        currentWordInAyah = update.flaggedWords.min(),
+                        notice = "رصد محرك الجهاز مواضع تحتاج مراجعة في الآية (بالأحمر). أعد تلاوتها.",
+                    )
                 }
             }
             is RecognitionUpdate.Failed -> {

@@ -12,11 +12,18 @@ import com.example.quranoffline.BuildConfig
  * system recognizer instead of failing the session.
  */
 object SpeechEngineFactory {
-    fun create(context: Context, onUpdate: (RecognitionUpdate) -> Unit): SpeechEngine =
-        if (LocalSpeechEngineStore(context).current() == SpeechEngineKind.TAJWEEDFORMER &&
+    /** True when tasmee will run on the device: chosen in Settings and this build carries a key. */
+    fun onDeviceActive(context: Context): Boolean =
+        LocalSpeechEngineStore(context).current() == SpeechEngineKind.TAJWEEDFORMER &&
             BuildConfig.QURANLAB_KEY.isNotBlank()
-        ) {
-            TajweedFormerSpeechSession(context, onUpdate)
+
+    fun create(
+        context: Context,
+        onUpdate: (RecognitionUpdate) -> Unit,
+        ayahProvider: () -> Pair<Int, Int>? = { null },
+    ): SpeechEngine =
+        if (onDeviceActive(context)) {
+            TajweedFormerSpeechSession(context, onUpdate, ayahProvider)
         } else {
             OnlineSpeechSession(context, onUpdate)
         }

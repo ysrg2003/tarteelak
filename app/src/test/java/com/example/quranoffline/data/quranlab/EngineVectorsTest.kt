@@ -67,6 +67,13 @@ class EngineVectorsTest {
                 val final = head(heads.getJSONObject("log_probs"))
                 val inter = head(heads.getJSONObject("inter1_log_probs"))
                 val sites = FeedbackEngine.evaluate(ayah, final, inter, cal("strict"))
+                if (problems.isEmpty()) {
+                    val a = Ctc(final, ayah.units)
+                    val probe = a.replaced(0, 1, IntArray(0))
+                    val direct = Ctc(final, ayah.units.copyOfRange(1, ayah.units.size)).logLikelihood
+                    fun stat(h: Head) = "f=${h.frames} c=${h.classes} min=${h.values.minOrNull()} max=${h.values.maxOrNull()} nan=${h.values.count { it.isNaN() }} row0=${(0 until h.classes).sumOf { kotlin.math.exp(h.at(0, it)) }}"
+                    problems += "DIAG $id units=${ayah.units.size} ${ayah.units.toList()} final[${stat(final)}] inter[${stat(inter)}] LL=${a.logLikelihood} del0=$probe direct=$direct LLb=${Ctc(FeedbackEngine.foldBar(inter), ayah.units).logLikelihood} clip=${cal("strict").clip} alpha=${cal("strict").alpha(SiteClass.CONS_DEL)}"
+                }
                 val expected = case.getJSONArray("sites").objects()
                 if (expected.size != sites.size) problems += "$id: ${sites.size} sites, expected ${expected.size}"
                 for ((mine, want) in sites.zip(expected)) {

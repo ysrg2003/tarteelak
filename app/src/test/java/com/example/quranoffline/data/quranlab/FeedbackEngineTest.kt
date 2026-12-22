@@ -27,7 +27,7 @@ class FeedbackEngineTest {
 
     private val cal = Calibration(
         alpha = { 0.5 }, clip = -30.0..30.0, threshold = { 0.0 }, status = { CheckStatus.VALIDATED },
-        maddStatus = CheckStatus.VALIDATED, minShortVowels = 1, maddCut = { _, c -> if (c == "2|4") 2.0 else 3.5 },
+        order = SiteClass.entries.toList(), maddStatus = CheckStatus.VALIDATED, lazimStatus = CheckStatus.VALIDATED, minShortVowels = 1, maddCut = { _, c -> if (c == "2|4") 2.0 else 3.5 },
     )
 
     @Test fun rescoringEqualsFullForward() {
@@ -48,15 +48,21 @@ class FeedbackEngineTest {
 
     @Test fun correctRecitationIsNotFlagged() {
         val h = spoken(ayah.units)
-        assertTrue(FeedbackEngine.sounds(ayah, h, h, cal, false).isEmpty())
+        assertTrue(FeedbackEngine.sounds(ayah, h, h, cal).isEmpty())
     }
 
     @Test fun wrongVowelIsFoundOnItsWord() {
         val h = spoken(intArrayOf(3, 31, 6, 31, 24, 31))
-        val found = FeedbackEngine.sounds(ayah, h, h, cal, false).single()
+        val found = FeedbackEngine.sounds(ayah, h, h, cal).single()
         assertEquals(SiteClass.VOWEL_SUB, found.cls)
         assertEquals(0, found.word)
-        assertEquals(listOf(31), found.heard)
+        assertEquals(listOf(6, 31), found.heard)
+    }
+
+    @Test fun skippedWordIsFoundAndSpokenWordsAreNot() {
+        val a = AyahUnits.from(intArrayOf(3, 31, 6, 33, 1, 24, 31, 25, 32, 1, 27, 31, 28, 31), appWordCount = 3)
+        val h = spoken(intArrayOf(3, 31, 6, 33, 27, 31, 28, 31))
+        assertEquals(listOf(1), FeedbackEngine.skipped(a, h, listOf(0, 1, 2)).map { it.word })
     }
 
     @Test fun openingLettersMergeIntoOneAppWord() {

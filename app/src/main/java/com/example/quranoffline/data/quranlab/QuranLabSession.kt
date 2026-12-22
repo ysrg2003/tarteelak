@@ -119,7 +119,7 @@ class QuranLabSession(
 
     private suspend fun judge(heads: TajweedHeads, covered: List<Int>, reference: ReferenceAdapter, heard: Int) {
         val json = model.calibration?.json ?: return
-        val cal = CalibrationJson.parse(json, "320ms") ?: return
+        val cal = CalibrationJson.parse(json, "c16_l64") ?: return
         val final = heads.head("log_probs") ?: return
         val inter = heads.head("inter1_log_probs") ?: return
         val timing = heads.head("timing_log_probs") ?: return
@@ -129,8 +129,8 @@ class QuranLabSession(
         if (complete.isEmpty()) return
         val all = complete.map { parts[it] }.reduce(AyahUnits::plus)
         val found = ArrayList<Finding>()
-        found += FeedbackEngine.sounds(all, final, inter, cal, experimental())
-        FeedbackEngine.spans(all, timing)?.let { found += FeedbackEngine.madd(all, it, cal, experimental()) }
+        found += FeedbackEngine.sounds(all, final, inter, cal)
+        FeedbackEngine.spans(all, timing)?.let { found += FeedbackEngine.madd(all, it, cal) }
         var offset = 0
         for (i in complete) {
             val size = parts[i].wordCount
@@ -148,6 +148,7 @@ class QuranLabSession(
     private fun Finding.shifted(by: Int): Finding = when (this) {
         is Finding.Sound -> Finding.Sound(unit, word - by, status, cls, score, expected, heard)
         is Finding.MaddLength -> Finding.MaddLength(unit, word - by, status, heardCount, allowed)
+        is Finding.Skipped -> Finding.Skipped(unit, word - by, score)
     }
 
     companion object {

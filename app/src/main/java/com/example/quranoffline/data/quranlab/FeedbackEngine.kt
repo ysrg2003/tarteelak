@@ -8,9 +8,13 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A model head over a whole take: `values[frame * classes + cls]`. */
-class Head(val frames: Int, val classes: Int, val values: FloatArray) {
+class Head(
+    val frames: Int, val classes: Int, val values: FloatArray,
+    /** Blank column in full precision, when it was computed rather than read from the model. */
+    private val blank: DoubleArray? = null,
+) {
     init { require(values.size == frames * classes) }
-    fun at(t: Int, c: Int): Double = values[t * classes + c].toDouble()
+    fun at(t: Int, c: Int): Double = if (c == Tok.BLANK && blank != null) blank[t] else values[t * classes + c].toDouble()
 }
 
 enum class SiteClass { VOWEL_SUB, VOWEL_DEL, VOWEL_INS, SHORT_TO_LONG, LONG_TO_SHORT, CONS_SUB, CONS_DEL;
@@ -18,7 +22,7 @@ enum class SiteClass { VOWEL_SUB, VOWEL_DEL, VOWEL_INS, SHORT_TO_LONG, LONG_TO_S
 }
 
 enum class CheckStatus { VALIDATED, EXPERIMENTAL, UNVERIFIED, OFF;
-    fun shown(experimentalOptIn: Boolean) = this == VALIDATED || (this != OFF && experimentalOptIn)
+    fun shown(chosen: Boolean) = this == VALIDATED || (this != OFF && chosen)
 }
 
 /** One threshold set of one context, read from `model.calibration`. Nothing here has a default value. */
@@ -27,17 +31,25 @@ class Calibration(
     val clip: ClosedFloatingPointRange<Double>,
     val threshold: (SiteClass) -> Double?,
     val status: (SiteClass) -> CheckStatus,
+    /** The calibration's class order, which breaks ties between flagged classes. */
+    val order: List<SiteClass>,
     val maddStatus: CheckStatus,
+    val lazimStatus: CheckStatus,
     val minShortVowels: Int,
     /** (class, "2|4" or "4|6") -> ratio cut. */
     val maddCut: (MaddClass, String) -> Double?,
-)
+    /** Checks chosen beyond the validated ones, by name ("cons_sub", "madd", ...). "off" never shows. */
+    val optIn: Set<String> = emptySet(),
+) {
+    fun shows(name: String, status: CheckStatus) = status.shown(name in optIn)
+}
 
 sealed class Finding(val unit: Int, val word: Int, val status: CheckStatus) {
     class Sound(unit: Int, word: Int, status: CheckStatus, val cls: SiteClass, val score: Double,
                 val expected: List<Int>, val heard: List<Int>) : Finding(unit, word, status)
     class MaddLength(unit: Int, word: Int, status: CheckStatus, val heardCount: Int, val allowed: Set<Int>) :
         Finding(unit, word, status)
+    class Skipped(unit: Int, word: Int, val score: Double) : Finding(unit, word, CheckStatus.UNVERIFIED)
 }
 
 private const val NEG = Double.NEGATIVE_INFINITY
@@ -130,23 +142,25 @@ class Ctc(private val p: Head, private val units: IntArray) {
 }
 
 object FeedbackEngine {
-    private val GROUPS = listOf(
-        intArrayOf(31, 32, 33), intArrayOf(34, 35, 36), intArrayOf(9, 14, 11), intArrayOf(5, 16, 17),
-        intArrayOf(13, 15, 18, 12), intArrayOf(6, 16), intArrayOf(10, 19), intArrayOf(4, 17),
-        intArrayOf(22, 23), intArrayOf(20, 2, 7),
+    private class Alt(val s: Int, val e: Int, val w: IntArray, val cls: SiteClass)
+
+    /** The best alternative of one class at one site. [replacement] is the site's window as changed. */
+    class ClassBest(
+        val cls: SiteClass, val replacement: IntArray, val s: Int, val e: Int,
+        val llrFinal: Double, val llrInter: Double, val fused: Double,
     )
 
-    private class Alt(val s: Int, val e: Int, val w: IntArray, val cls: SiteClass)
+    class Site(val unit: Int, val end: Int, val classes: Map<SiteClass, ClassBest>)
 
     /** `inter1_log_probs` with the word bar's probability folded into blank. */
     fun foldBar(h: Head): Head {
         val v = h.values.copyOf()
+        val folded = DoubleArray(h.frames)
         for (t in 0 until h.frames) {
-            val i = t * h.classes
-            v[i + Tok.BLANK] = add(v[i + Tok.BLANK].toDouble(), v[i + Tok.BAR].toDouble()).toFloat()
-            v[i + Tok.BAR] = Float.NEGATIVE_INFINITY
+            folded[t] = add(h.at(t, Tok.BLANK), h.at(t, Tok.BAR))
+            v[t * h.classes + Tok.BAR] = Float.NEGATIVE_INFINITY
         }
-        return Head(h.frames, h.classes, v)
+        return Head(h.frames, h.classes, v, folded)
     }
 
     private fun window(units: IntArray, site: Int) =
@@ -157,55 +171,88 @@ object FeedbackEngine {
         val end = site + window(u, site)
         for (i in site until end) {
             val x = u[i]
-            val others = LinkedHashSet<Int>()
-            GROUPS.filter { x in it }.forEach { g -> g.forEach { if (it != x) others += it } }
-            when {
-                x in 31..33 -> others += x + 3
-                x in 34..36 -> others += x - 3
-            }
-            for (y in others) {
+            val vowel = Tok.isVowel(x)
+            for (y in if (vowel) 31..36 else 2..30) {
+                if (y == x) continue
                 val cls = when {
+                    !vowel -> SiteClass.CONS_SUB
                     Tok.isShortVowel(x) && y == x + 3 -> SiteClass.SHORT_TO_LONG
                     Tok.isLongVowel(x) && y == x - 3 -> SiteClass.LONG_TO_SHORT
-                    Tok.isVowel(x) -> SiteClass.VOWEL_SUB
-                    else -> SiteClass.CONS_SUB
+                    else -> SiteClass.VOWEL_SUB
                 }
                 out += Alt(i, i + 1, intArrayOf(y), cls)
             }
-            if (Tok.isVowel(x)) out += Alt(i, i + 1, IntArray(0), SiteClass.VOWEL_DEL)
-            if (Tok.isConsonant(x)) out += Alt(i, i + 1, IntArray(0), SiteClass.CONS_DEL)
+            out += Alt(i, i + 1, IntArray(0), if (vowel) SiteClass.VOWEL_DEL else SiteClass.CONS_DEL)
+            if (!vowel && end - site == 1) for (v in 31..36) out += Alt(i + 1, i + 1, intArrayOf(v), SiteClass.VOWEL_INS)
         }
-        if (end - site == 1) for (v in 31..33) out += Alt(end, end, intArrayOf(v), SiteClass.VOWEL_INS)
         return out
     }
 
-    fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration, experimental: Boolean): List<Finding.Sound> {
+    private fun clipped(x: Double, cal: Calibration) =
+        if (x.isNaN()) -30.0 else min(max(x, cal.clip.start), cal.clip.endInclusive)
+
+    /** Every value of the calibrated check, whatever the statuses. */
+    fun evaluate(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Site> {
         val u = ayah.units
         val a = Ctc(final, u)
         val b = Ctc(foldBar(inter), u)
-        val out = ArrayList<Finding.Sound>()
-        for (site in u.indices) {
-            if (!Tok.isConsonant(u[site])) continue
-            val best = HashMap<SiteClass, Pair<Double, Alt>>()
+        return u.indices.filter { u[it] in 2..29 }.map { site ->
+            val end = site + window(u, site)
+            val best = LinkedHashMap<SiteClass, ClassBest>()
             for (alt in alternatives(u, site)) {
                 val alpha = cal.alpha(alt.cls)
-                var f = alpha * (a.replaced(alt.s, alt.e, alt.w) - a.logLikelihood) +
-                    (1 - alpha) * (b.replaced(alt.s, alt.e, alt.w) - b.logLikelihood)
-                if (f.isNaN()) f = cal.clip.start
-                f = min(max(f, cal.clip.start), cal.clip.endInclusive)
-                if (f > (best[alt.cls]?.first ?: NEG)) best[alt.cls] = f to alt
+                val la = a.replaced(alt.s, alt.e, alt.w) - a.logLikelihood
+                val lb = b.replaced(alt.s, alt.e, alt.w) - b.logLikelihood
+                val fused = clipped(alpha * la + (1 - alpha) * lb, cal)
+                if (fused > (best[alt.cls]?.fused ?: NEG)) {
+                    val changed = u.copyOfRange(site, alt.s) + alt.w + u.copyOfRange(alt.e, end)
+                    best[alt.cls] = ClassBest(alt.cls, changed, alt.s, alt.e, la, lb, fused)
+                }
             }
-            val top = best.entries.filter { (cls, r) ->
-                val th = cal.threshold(cls)
-                th != null && r.first > th && cal.status(cls).shown(experimental)
-            }.maxByOrNull { it.value.first } ?: continue
-            val alt = top.value.second
-            out += Finding.Sound(
-                alt.s.coerceAtMost(u.lastIndex), ayah.wordOf[alt.s.coerceAtMost(u.lastIndex)], cal.status(top.key),
-                top.key, top.value.first, u.copyOfRange(alt.s, alt.e).toList(), alt.w.toList(),
+            Site(site, end, best)
+        }
+    }
+
+    /** The classes flagged at a site, in the calibration's order. */
+    fun flagged(site: Site, cal: Calibration): List<SiteClass> = cal.order.filter { cls ->
+        val r = site.classes[cls]
+        val threshold = cal.threshold(cls)
+        r != null && threshold != null && r.fused > threshold && cal.shows(cls.key, cal.status(cls))
+    }
+
+    fun siteClass(site: Site, cal: Calibration): SiteClass? {
+        var top: SiteClass? = null
+        for (cls in flagged(site, cal)) if (top == null || site.classes[cls]!!.fused > site.classes[top]!!.fused) top = cls
+        return top
+    }
+
+    fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Finding.Sound> {
+        val u = ayah.units
+        return evaluate(ayah, final, inter, cal).mapNotNull { site ->
+            val cls = siteClass(site, cal) ?: return@mapNotNull null
+            val best = site.classes[cls]!!
+            val at = best.s.coerceAtMost(u.lastIndex)
+            Finding.Sound(
+                at, ayah.wordOf[site.unit], cal.status(cls), cls, best.fused,
+                u.copyOfRange(site.unit, site.end).toList(), best.replacement.toList(),
             )
         }
-        return out
+    }
+
+    /**
+     * Words in [words] whose absence explains the audio better than their presence, by more than [margin] nats.
+     * This check is ours, not the vendor's calibrated one.
+     */
+    fun skipped(ayah: AyahUnits, final: Head, words: Collection<Int>, margin: Double = 10.0): List<Finding.Skipped> {
+        if (words.isEmpty()) return emptyList()
+        val a = Ctc(final, ayah.units)
+        return words.mapNotNull { w ->
+            val s = ayah.wordOf.indexOfFirst { it == w }
+            val e = ayah.wordOf.indexOfLast { it == w } + 1
+            if (s < 0 || e - s == ayah.units.size) return@mapNotNull null
+            val gain = a.replaced(s, e, IntArray(0)) - a.logLikelihood
+            if (gain > margin) Finding.Skipped(s, w, gain) else null
+        }
     }
 
     /** Viterbi frame spans (start, end exclusive) per unit on the timing head; null when the take is too short. */
@@ -241,28 +288,34 @@ object FeedbackEngine {
         return Array(ayah.units.size) { first[it] until last[it] + 1 }
     }
 
-    private val MADD_SHOWN = setOf(MaddClass.MUTTASIL, MaddClass.FREE, MaddClass.LAZIM)
+    class MaddReading(val unit: Int, val madd: Madd, val ratio: Double, val count: Int, val flagged: Boolean)
 
-    fun madd(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration, experimental: Boolean): List<Finding.MaddLength> {
-        if (!cal.maddStatus.shown(experimental)) return emptyList()
+    /** Every long vowel's reading; empty when the take has too few short vowels to set the pace. */
+    fun maddReadings(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration): List<MaddReading> {
         val u = ayah.units
         val entries = HashMap(ayah.madd)
         // Stopping on the last word: a long vowel followed by exactly one consonant is read free (2, 4 or 6).
         val i = u.size - 2
-        if (i >= 0 && Tok.isLongVowel(u[i]) && Tok.isConsonant(u[i + 1]) && ayah.wordOf[i] == ayah.wordOf[i + 1] &&
+        if (i >= 0 && Tok.isLongVowel(u[i]) && u[i + 1] in 2..29 &&
             (entries[i] == null || entries[i]!!.cls == MaddClass.FIXED2)) entries[i] = Madd(MaddClass.FREE, setOf(2, 4, 6))
         val short = u.indices.filter { Tok.isShortVowel(u[it]) }.map { spans[it].count() }.sorted()
-        if (short.size < cal.minShortVowels) return emptyList()
+        if (short.isEmpty() || short.size < cal.minShortVowels) return emptyList()
         val median = if (short.size % 2 == 1) short[short.size / 2].toDouble()
         else (short[short.size / 2 - 1] + short[short.size / 2]) / 2.0
         return entries.entries.sortedBy { it.key }.mapNotNull { (k, m) ->
-            if (m.cls !in MADD_SHOWN || k !in u.indices || !Tok.isLongVowel(u[k])) return@mapNotNull null
-            val c24 = cal.maddCut(m.cls, "2|4") ?: return@mapNotNull null
-            val c46 = cal.maddCut(m.cls, "4|6") ?: return@mapNotNull null
+            if (m.cls == MaddClass.CONSONANT_LENGTH || k !in u.indices || !Tok.isLongVowel(u[k])) return@mapNotNull null
+            val c24 = cal.maddCut(m.cls, "2|4") ?: cal.maddCut(MaddClass.FREE, "2|4") ?: return@mapNotNull null
+            val c46 = (cal.maddCut(m.cls, "4|6") ?: cal.maddCut(MaddClass.FREE, "4|6") ?: return@mapNotNull null)
+                .let { if (it > c24) it else c24 }
             val ratio = spans[k].count() / median
             val heard = if (ratio < c24) 2 else if (ratio < c46) 4 else 6
-            if (heard in m.counts) null
-            else Finding.MaddLength(k, ayah.wordOf[k], cal.maddStatus, heard, m.counts)
+            val shown = cal.shows("madd", cal.maddStatus) &&
+                (m.cls != MaddClass.LAZIM || cal.shows("lazim", cal.lazimStatus))
+            MaddReading(k, m, ratio, heard, shown && heard !in m.counts)
         }
     }
+
+    fun madd(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration): List<Finding.MaddLength> =
+        maddReadings(ayah, spans, cal).filter { it.flagged }
+            .map { Finding.MaddLength(it.unit, ayah.wordOf[it.unit], cal.maddStatus, it.count, it.madd.counts) }
 }

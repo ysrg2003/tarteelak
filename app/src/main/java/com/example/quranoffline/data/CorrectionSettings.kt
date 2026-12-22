@@ -25,6 +25,7 @@ data class CorrectionSettings(
     val mushafTextScale: Float = DEFAULT_MUSHAF_TEXT_SCALE,
     /** v23: diameter in dp of each button of the actions circle (the circle with copy, play, mic...). Stored under a new key. */
     val selectionCircleDp: Int = DEFAULT_SELECTION_CIRCLE_DP,
+    val engine: RecitationEngine = RecitationEngine.QURANLAB_ON_DEVICE,
 ) {
     fun normalized(): CorrectionSettings {
         val safePause = PAUSE_OPTIONS_MS.minByOrNull { kotlin.math.abs(it - pauseBetweenPartsMs) }

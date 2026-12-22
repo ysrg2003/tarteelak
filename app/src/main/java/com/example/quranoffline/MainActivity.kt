@@ -2026,6 +2026,7 @@ private fun SettingsScreen(
                 item { TabOrderSettingsCard() }
             }
             1 -> {
+                item { EngineCard(state.correctionSettings, onUpdateCorrectionSettings) }
                 item { CorrectionSettingsCard(state.correctionSettings, onUpdateCorrectionSettings, onResetCorrectionSettings) }
                 item { HiddenViewSettingsCard() }
             }

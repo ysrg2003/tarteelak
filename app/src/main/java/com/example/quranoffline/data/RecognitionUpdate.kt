@@ -1,5 +1,7 @@
 package com.example.quranoffline.data
 
+import com.example.quranoffline.data.quranlab.Finding
+
 sealed interface RecognitionUpdate {
     data object Started : RecognitionUpdate
     data class Text(
@@ -14,5 +16,9 @@ sealed interface RecognitionUpdate {
         val endOfUtterance: Boolean = false,
     ) : RecognitionUpdate
     data class Failed(val message: String, /** True when the recognizer failed because there is no network, not because of the app. */ val noNetwork: Boolean = false) : RecognitionUpdate
+    /** On-device engine: these words of the ayah were heard. No text is involved. */
+    data class Heard(val ayahIndex: Int, val words: List<Int>) : RecognitionUpdate
+    /** On-device engine: findings for an ayah after its take ended. */
+    data class Findings(val ayahIndex: Int, val items: List<Finding>) : RecognitionUpdate
     data object Stopped : RecognitionUpdate
 }

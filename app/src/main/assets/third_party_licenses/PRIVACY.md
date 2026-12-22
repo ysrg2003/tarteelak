@@ -7,3 +7,10 @@
 - Notifications and alarms: used for khatma reminders you set.
 - Downloaded audio and tafsir are stored in the app's private storage and are deleted when you delete them or uninstall the app.
 - Android backup may include the app's local settings and progress, as set by your device backup policy.
+
+## محرّك التسميع على الجهاز (Quran Lab) — فرع تجريبي
+
+- التعرّف يتم على الجهاز بعد تنزيل النموذج (نحو 56 ميغابايت) من خوادم Quran Lab.
+- ترسل أداة Quran Lab إحصاءات استخدام وتقارير أعطال مجهولة دائمًا، ولا يمكن للتطبيق إيقافها.
+- قد تطلب منك الأداة مشاركة تسجيلات تلاوتك. لا يُرسل أي صوت إلا إذا اخترت المشاركة، ويمكنك الإيقاف والحذف من إعدادات المحرّك.
+- إذا اخترت «التعرّف الصوتي للنظام» أو تعذّر تشغيل النموذج، تنطبق شروط مزوّد التعرّف في هاتفك.

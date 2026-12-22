@@ -9,6 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        buildConfigField("String", "QURANLAB_KEY", "\"" + (System.getenv("QURANLAB_KEY") ?: "") + "\"")
         applicationId = System.getenv("RECLONE_APP_ID") ?: "com.example.quranoffline"
         minSdk = 26
         targetSdk = 35
@@ -32,6 +33,7 @@ android {
 
     buildTypes {
         release {
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             // 1.0.10: 1.0.9 plus R8 shrinking and unused-resource removal (approved by the owner on the 1.0.9-r8test build).
             signingConfig = if (System.getenv("RECLONE_KS") != null) signingConfigs.getByName("reclone") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
@@ -96,6 +98,8 @@ android {
 }
 
 dependencies {
+    implementation("ai.quranlab:tajweedformer:4.1.2")
+    implementation("ai.quranlab:tajweedformer-compose:4.1.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

@@ -12,6 +12,13 @@
 
 ودليل كامل لتشغيل خادم محتوى خاص بك (التخطيط، مهمة المزامنة، جدول التحديث، ربط التطبيق به، ومفتاح الوصول): [docs/CONTENT_SERVER.md](docs/CONTENT_SERVER.md).
 
+## التوثيق الهندسي
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): طبقات التطبيق والعلاقات بينها ودورة التسميع.
+- [docs/CODE_REFERENCE.md](docs/CODE_REFERENCE.md): فهرس كل صنف ودالة ورقم سطرها.
+- [docs/OFFLINE_QURANLAB_IMPLEMENTATION.md](docs/OFFLINE_QURANLAB_IMPLEMENTATION.md): دليل التنفيذ خطوة بخطوة.
+- [docs/OFFLINE_QURANLAB_SPEC.md](docs/OFFLINE_QURANLAB_SPEC.md): **مقترح لم يُنفَّذ بعد** لمحرّك تسميع على الجهاز (Quran Lab) يكون هو الافتراضي.
+
 ## ماذا ستحقق في أول تشغيل؟
 
 بعد بناء APK مناسب، ستظهر صفحات Word الأولى 1–5 سريعاً من preview، ثم يكتمل تحميل النص والتخطيط والتوقيتات في الخلفية. يمكنك فتح السورة، التنقل RTL، إخفاء النص للتسميع، تشغيل الآية/السورة، واستخدام البسملة الافتتاحية كجملة مستقلة. في المنشور (`online`) يحتاج صوت القراءة وSpeechRecognizer إلى الإنترنت. توثيق `offline` أدناه تاريخي: لا صوت مضمَّن في المستودع.

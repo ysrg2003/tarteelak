@@ -1,5 +1,7 @@
 # AI_CONTEXT — Quran Memorization Online / Offline
 
+> **تحديث 2026-12-22:** أجزاء من هذا الملف تاريخية. المنشور هو `online` فقط (`com.tarteelak`)، ومجلد `offline` لا يحمل ملفات صوت، وحالة التراخيص الحالية في `CREDITS.md` لا في القسم 1. المرجع الأحدث: `docs/ARCHITECTURE.md`. محرّك Quran Lab على الجهاز مقترح فقط (`docs/OFFLINE_QURANLAB_SPEC.md`).
+
 ## 1. الهوية والحدود
 
 هذا مستودع تطبيق Android عربي لحفظ وتسميع القرآن وقراءة صفحات المصحف بالنص العثماني المشتق حرفياً من ملف Word المرجعي. الحزمة هي `com.example.quranoffline`، والواجهة Kotlin/Jetpack Compose، والحد الأدنى Android 26، و`compileSdk/targetSdk` يساويان 35. يدعم المشروع variantين مستقلين: `online` و`offline` يستخدمان Android `SpeechRecognizer` للتسميع الصوتي، بينما يختلفان في أصول صوت الحصري المضمّنة.

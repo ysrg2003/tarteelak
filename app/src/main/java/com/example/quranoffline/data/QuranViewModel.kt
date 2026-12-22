@@ -1,5 +1,11 @@
 package com.example.quranoffline.data
 
+import com.example.quranoffline.data.quranlab.CheckStatus
+import com.example.quranoffline.data.quranlab.Finding
+import com.example.quranoffline.data.quranlab.ModelManager
+import com.example.quranoffline.data.quranlab.ModelState
+import com.example.quranoffline.data.quranlab.QuranLabSession
+
 import android.app.Application
 import android.os.Build
 import androidx.compose.runtime.State
@@ -22,7 +28,7 @@ import kotlinx.coroutines.withContext
 private const val SETUP_ANIMATION_MS = 1_600L
 
 enum class AssetMode { STREAM, DOWNLOAD }
-enum class RecitationEngine { ONLINE }
+enum class RecitationEngine { QURANLAB_ON_DEVICE, SYSTEM_SPEECH }
 enum class RecitationInputMode { VOICE, TYPING }
 enum class ReaderScope { AYAH, SURAH, JUZ, HIZB, PAGES, QURAN }
 
@@ -89,7 +95,7 @@ data class QuranUiState(
     val mode: AssetMode = AssetMode.STREAM,
     val downloadInProgress: Boolean = false,
     val downloadedAyahs: Int = 0,
-    val engine: RecitationEngine = RecitationEngine.ONLINE,
+    val engine: RecitationEngine = RecitationEngine.QURANLAB_ON_DEVICE,
     val inputMode: RecitationInputMode = RecitationInputMode.VOICE,
     val typedInput: String = "",
 )
@@ -113,6 +119,8 @@ private data class PreparedAssets(
     val totalAyahs: Int,
     val downloadedAyahs: Int,
 )
+
+private val NO_TEXT = RecognitionUpdate.Text("", FloatArray(0), isFinal = true)
 
 class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val assetManager = RemoteAssetManager(application)
@@ -165,7 +173,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             checkpoint = memorizationProgressStore.read(),
             correctionSettings = correctionSettingsStore.current(),
             mode = if (BuildConfig.OFFLINE_DISTRIBUTION) AssetMode.DOWNLOAD else AssetMode.STREAM,
-            engine = RecitationEngine.ONLINE,
+            engine = correctionSettingsStore.current().engine,
             inputMode = RecitationInputMode.VOICE,
         ),
     )
@@ -267,6 +275,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         previewLoadJob = loadPreview()
         viewModelScope.launch(Dispatchers.IO) { runCatching { AudioDownloadManager.get(application).autoStartWords() } } // v25.20: word audio pack downloads on its own
         loadAssets(if (BuildConfig.OFFLINE_DISTRIBUTION) AssetMode.DOWNLOAD else AssetMode.STREAM)
+        if (correctionSettingsStore.current().engine == RecitationEngine.QURANLAB_ON_DEVICE) prepareOnDeviceModel()
     }
 
     fun setMode(mode: AssetMode) {
@@ -278,9 +287,19 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         loadAssets(mode)
     }
 
-    fun setEngine(@Suppress("UNUSED_PARAMETER") engine: RecitationEngine) {
-        state.value = state.value.copy(engine = RecitationEngine.ONLINE, notice = "سيستخدم التسميع Android SpeechRecognizer عبر الإنترنت.")
+    fun setEngine(engine: RecitationEngine) {
+        updateCorrectionSettings { it.copy(engine = engine) }
+        state.value = state.value.copy(engine = engine)
+        if (engine == RecitationEngine.QURANLAB_ON_DEVICE) prepareOnDeviceModel()
     }
+
+    private fun prepareOnDeviceModel() {
+        viewModelScope.launch(Dispatchers.IO) { ModelManager.prepare(getApplication()) }
+    }
+
+    private fun onDeviceModel() =
+        if (state.value.correctionSettings.engine != RecitationEngine.QURANLAB_ON_DEVICE || writingModeActive) null
+        else (ModelManager.state.value as? ModelState.Ready)?.model
 
     fun setRecitationInputMode(mode: RecitationInputMode) {
         if (state.value.inputMode == mode && !state.value.listening) return
@@ -956,6 +975,12 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Starts the recognizer, or runs the session without one when there is no connection. Either way the tasmee is the same. */
     private fun startRecognitionOrSilent() {
+        if (onDeviceModel() != null) { // needs no network
+            silentTasmee = false
+            startRecognitionSession()
+            return
+        }
+        if (state.value.correctionSettings.engine == RecitationEngine.QURANLAB_ON_DEVICE) prepareOnDeviceModel()
         if (MicStart.offlineNotice(hasInternet(getApplication<Application>())) == null) {
             silentTasmee = false
             startRecognitionSession()
@@ -995,7 +1020,19 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        onlineSession = SpeechEngineFactory.create(getApplication(), guardedUpdate)
+        val model = onDeviceModel()
+        if (model != null && progressTracker == null) progressTracker = RecitationProgressTracker(
+            state.value.allAyahs,
+            pronunciationReference = pronunciationReference,
+            correctionSettings = state.value.correctionSettings,
+        ).also { it.startFromPosition(state.value.currentAyahIndex, state.value.currentWordInAyah) }
+        onlineSession = if (model != null) QuranLabSession(
+            model, state.value.allAyahs,
+            startAyah = { state.value.currentAyahIndex },
+            startWord = { state.value.currentWordInAyah },
+            experimental = { false },
+            onUpdate = guardedUpdate,
+        ) else SpeechEngineFactory.create(getApplication(), guardedUpdate)
         onlineSession?.start()
     }
 
@@ -1058,6 +1095,103 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             notice = "بدأت جلسة جديدة من السورة ${state.value.allAyahs[previousAyahIndex].surah}، الآية ${state.value.allAyahs[previousAyahIndex].ayah}.",
         )
         if (!writingModeActive) startRecognitionOrSilent()
+    }
+
+    /** Puts a tracker result on screen; shared by the system recognizer and the on-device engine. */
+    private fun applyProgress(
+        tracker: RecitationProgressTracker,
+        result: RecitationProgressResult,
+        previousState: QuranUiState,
+        update: RecognitionUpdate.Text,
+        recognizerTranscript: String,
+    ) {
+        val crossedToNewSurah = crossedIntoRequiredBasmala(previousState.currentAyahIndex, result.currentAyahIndex)
+        if (crossedToNewSurah) {
+            val nextAyah = previousState.allAyahs[result.currentAyahIndex]
+            val nextPage = previousState.metadata?.ayah(nextAyah.surah, nextAyah.ayah)?.page ?: previousState.currentPage
+            val nextVisibleAyahs = previousState.metadata?.let { page(previousState.allAyahs, it, nextPage) } ?: previousState.ayahs
+            openingBasmalaRequired = true
+            openingBasmalaConsumed = false
+            openingBasmalaDetected = false
+            openingBasmalaNeedsCorrection = false
+            openingBasmalaCommittedRaw = ""
+            openingBasmalaContinuation = false
+            openingBasmalaTracker = createOpeningBasmalaTracker(result.currentAyahIndex)
+            state.value = previousState.copy(
+                ayahs = nextVisibleAyahs,
+                currentPage = nextPage,
+                pageWordOffset = globalWordOffset(previousState.allAyahs, nextVisibleAyahs.firstOrNull()),
+                rawTranscript = rawSpeechTextForDisplay(update),
+                transcript = canonicalizeRecognizedTranscript(recognizerTranscript, result.evaluation.words),
+                evaluation = result.evaluation,
+                correctedErrors = previousState.correctedErrors,
+                currentWordIndex = tracker.globalWordIndex(result.currentAyahIndex, 0) ?: -1,
+                currentSpokenWord = rawSpeechWordForDisplay(update),
+                currentSpokenWordIndex = -1,
+                currentAyahIndex = result.currentAyahIndex,
+                currentWordInAyah = 0,
+                currentAyahLocked = false,
+                recitationCursor = tracker.globalWordIndex(result.currentAyahIndex, 0) ?: result.currentGlobalWordIndex,
+                openingBasmalaActive = true,
+                correctionMessage = null,
+                correctionAyahIndex = -1,
+                correctionFirstWordInAyah = -1,
+                notice = "انتهت السورة السابقة. اقرأ البسملة قبل بدء سورة ${nextAyah.surah}؛ لا تُحسب البسملة آية.",
+            )
+            if (update.isFinal || update.segmentCompleted) persistCheckpoint(result.currentAyahIndex, 0)
+            return
+        }
+        val correction = result.correction
+        if (result.correctedErrors.isNotEmpty() && correctedErrorStore.enabled) correctedErrorStore.appendAll(result.correctedErrors)
+        val correctedErrors = if (result.correctedErrors.isNotEmpty()) correctedErrorStore.list() else previousState.correctedErrors
+                            val currentTarget = correction?.let { tracker.globalWordIndex(it.ayahIndex, it.localWordIndex) }
+                ?: result.currentGlobalWordIndex.takeIf { it < previousState.totalWordCount }
+
+        // Keep the word shown as "current" exactly as observed by the
+        // recognizer. Canonical Quran text belongs only to the expected
+        // display/evaluation layers, never to raw speech presentation.
+        val observedSpokenWord = rawSpeechWordForDisplay(update)
+        val resolvedAyah = previousState.allAyahs.getOrNull(result.currentAyahIndex)
+        val resolvedPage = resolvedAyah?.let { previousState.metadata?.ayah(it.surah, it.ayah)?.page } ?: previousState.currentPage
+        // v23.3: the page rarely changes between recognizer updates; rebuilding it scanned all 6236 ayahs on the main thread
+        // and handed the UI a new list every time, so the whole page recomposed. Keep the same list when the page is the same.
+        val samePage = resolvedPage == previousState.currentPage && previousState.ayahs.isNotEmpty()
+        val resolvedVisibleAyahs = if (samePage) previousState.ayahs else (previousState.metadata?.let { page(previousState.allAyahs, it, resolvedPage) } ?: previousState.ayahs)
+        state.value = previousState.copy(
+            ayahs = resolvedVisibleAyahs,
+            currentPage = resolvedPage,
+            pageWordOffset = if (samePage) previousState.pageWordOffset else globalWordOffset(previousState.allAyahs, resolvedVisibleAyahs.firstOrNull()),
+            rawTranscript = rawSpeechTextForDisplay(update),
+            transcript = canonicalizeRecognizedTranscript(recognizerTranscript, result.evaluation.words),
+            evaluation = result.evaluation,
+            correctedErrors = correctedErrors,
+            currentWordIndex = currentTarget ?: -1,
+            currentSpokenWord = observedSpokenWord,
+            currentSpokenWordIndex = result.spokenGlobalWordIndex,
+            currentAyahIndex = result.currentAyahIndex,
+            currentWordInAyah = result.currentWordInAyah,
+            currentAyahLocked = result.currentAyahLocked,
+            recitationCursor = result.currentGlobalWordIndex.coerceIn(0, previousState.totalWordCount),
+            openingBasmalaActive = false,
+            correctionMessage = correction?.let(::correctionMessage) ?: previousState.correctionMessage,
+            correctionAyahIndex = correction?.ayahIndex ?: previousState.correctionAyahIndex,
+            correctionFirstWordInAyah = correction?.localWordIndex ?: previousState.correctionFirstWordInAyah,
+            notice = openingBasmalaNotice ?: if (onDeviceModel() != null) "يتم التسميع على الجهاز بنموذج Quran Lab."
+            else "يتم التحقق عبر Android SpeechRecognizer عبر الإنترنت؛ لا يُحفظ صوتك في التطبيق.",
+        )
+        if (update.isFinal || update.segmentCompleted) persistCheckpoint(result.currentAyahIndex, result.currentWordInAyah)
+        if (tasmeeEndIndex >= 0 && result.currentAyahIndex > tasmeeEndIndex && correction == null) {
+            stopListening(revealText = true) // v25.47: nothing stays hidden after the range is finished
+            // v25.46 (user 37016875): the last word of the range was recited correctly -> tasmee ends and the selection clears by itself (bottom-bar or circle mic).
+            state.value = state.value.withoutTasmeeMarks().copy(selectedAyahIndices = emptyList(), selectionBase = -1, notice = "اكتمل تسميع الآيات المحددة.") // v25.48: marks removed too
+            return
+        }
+        if (correction != null && (update.isFinal || update.segmentCompleted) && activeCorrection == null) {
+            activeCorrection = correction
+            correctionWasListening = previousState.listening
+            pauseRecognitionForCorrection(correction)
+            playCorrection(correction)
+        }
     }
 
     private fun handleRecognitionUpdate(update: RecognitionUpdate) {
@@ -1156,92 +1290,25 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                         endOfUtterance = update.endOfUtterance,
                     ),
                 )
-                val crossedToNewSurah = crossedIntoRequiredBasmala(previousState.currentAyahIndex, result.currentAyahIndex)
-                if (crossedToNewSurah) {
-                    val nextAyah = previousState.allAyahs[result.currentAyahIndex]
-                    val nextPage = previousState.metadata?.ayah(nextAyah.surah, nextAyah.ayah)?.page ?: previousState.currentPage
-                    val nextVisibleAyahs = previousState.metadata?.let { page(previousState.allAyahs, it, nextPage) } ?: previousState.ayahs
-                    openingBasmalaRequired = true
-                    openingBasmalaConsumed = false
-                    openingBasmalaDetected = false
-                    openingBasmalaNeedsCorrection = false
-                    openingBasmalaCommittedRaw = ""
-                    openingBasmalaContinuation = false
-                    openingBasmalaTracker = createOpeningBasmalaTracker(result.currentAyahIndex)
-                    state.value = previousState.copy(
-                        ayahs = nextVisibleAyahs,
-                        currentPage = nextPage,
-                        pageWordOffset = globalWordOffset(previousState.allAyahs, nextVisibleAyahs.firstOrNull()),
-                        rawTranscript = rawSpeechTextForDisplay(update),
-                        transcript = canonicalizeRecognizedTranscript(recognizerTranscript, result.evaluation.words),
-                        evaluation = result.evaluation,
-                        correctedErrors = previousState.correctedErrors,
-                        currentWordIndex = tracker.globalWordIndex(result.currentAyahIndex, 0) ?: -1,
-                        currentSpokenWord = rawSpeechWordForDisplay(update),
-                        currentSpokenWordIndex = -1,
-                        currentAyahIndex = result.currentAyahIndex,
-                        currentWordInAyah = 0,
-                        currentAyahLocked = false,
-                        recitationCursor = tracker.globalWordIndex(result.currentAyahIndex, 0) ?: result.currentGlobalWordIndex,
-                        openingBasmalaActive = true,
-                        correctionMessage = null,
-                        correctionAyahIndex = -1,
-                        correctionFirstWordInAyah = -1,
-                        notice = "انتهت السورة السابقة. اقرأ البسملة قبل بدء سورة ${nextAyah.surah}؛ لا تُحسب البسملة آية.",
-                    )
-                    if (update.isFinal || update.segmentCompleted) persistCheckpoint(result.currentAyahIndex, 0)
-                    return
-                }
-                val correction = result.correction
-                if (result.correctedErrors.isNotEmpty() && correctedErrorStore.enabled) correctedErrorStore.appendAll(result.correctedErrors)
-                val correctedErrors = if (result.correctedErrors.isNotEmpty()) correctedErrorStore.list() else previousState.correctedErrors
-                                    val currentTarget = correction?.let { tracker.globalWordIndex(it.ayahIndex, it.localWordIndex) }
-                        ?: result.currentGlobalWordIndex.takeIf { it < previousState.totalWordCount }
-
-                // Keep the word shown as "current" exactly as observed by the
-                // recognizer. Canonical Quran text belongs only to the expected
-                // display/evaluation layers, never to raw speech presentation.
-                val observedSpokenWord = rawSpeechWordForDisplay(update)
-                val resolvedAyah = previousState.allAyahs.getOrNull(result.currentAyahIndex)
-                val resolvedPage = resolvedAyah?.let { previousState.metadata?.ayah(it.surah, it.ayah)?.page } ?: previousState.currentPage
-                // v23.3: the page rarely changes between recognizer updates; rebuilding it scanned all 6236 ayahs on the main thread
-                // and handed the UI a new list every time, so the whole page recomposed. Keep the same list when the page is the same.
-                val samePage = resolvedPage == previousState.currentPage && previousState.ayahs.isNotEmpty()
-                val resolvedVisibleAyahs = if (samePage) previousState.ayahs else (previousState.metadata?.let { page(previousState.allAyahs, it, resolvedPage) } ?: previousState.ayahs)
-                state.value = previousState.copy(
-                    ayahs = resolvedVisibleAyahs,
-                    currentPage = resolvedPage,
-                    pageWordOffset = if (samePage) previousState.pageWordOffset else globalWordOffset(previousState.allAyahs, resolvedVisibleAyahs.firstOrNull()),
-                    rawTranscript = rawSpeechTextForDisplay(update),
-                    transcript = canonicalizeRecognizedTranscript(recognizerTranscript, result.evaluation.words),
-                    evaluation = result.evaluation,
-                    correctedErrors = correctedErrors,
-                    currentWordIndex = currentTarget ?: -1,
-                    currentSpokenWord = observedSpokenWord,
-                    currentSpokenWordIndex = result.spokenGlobalWordIndex,
-                    currentAyahIndex = result.currentAyahIndex,
-                    currentWordInAyah = result.currentWordInAyah,
-                    currentAyahLocked = result.currentAyahLocked,
-                    recitationCursor = result.currentGlobalWordIndex.coerceIn(0, previousState.totalWordCount),
-                    openingBasmalaActive = false,
-                    correctionMessage = correction?.let(::correctionMessage) ?: previousState.correctionMessage,
-                    correctionAyahIndex = correction?.ayahIndex ?: previousState.correctionAyahIndex,
-                    correctionFirstWordInAyah = correction?.localWordIndex ?: previousState.correctionFirstWordInAyah,
-                    notice = openingBasmalaNotice ?: "يتم التحقق عبر Android SpeechRecognizer عبر الإنترنت؛ لا يُحفظ صوتك في التطبيق.",
+                applyProgress(tracker, result, previousState, update, recognizerTranscript)
+            }
+            is RecognitionUpdate.Heard -> {
+                val tracker = progressTracker ?: return
+                var moved = false
+                update.words.forEach { moved = tracker.acceptHeard(update.ayahIndex, it) || moved }
+                if (moved) applyProgress(tracker, tracker.currentResult(), state.value, NO_TEXT, "")
+            }
+            is RecognitionUpdate.Findings -> {
+                val tracker = progressTracker ?: return
+                val ayah = state.value.allAyahs.getOrNull(update.ayahIndex) ?: return
+                // Madd lengths are shown, never auto-corrected.
+                val first = update.items.filterIsInstance<Finding.Sound>()
+                    .filter { it.status == CheckStatus.VALIDATED }.minByOrNull { it.word }
+                val correction = first?.let { tracker.applyFinding(update.ayahIndex, it.word, it.cls.key) }
+                if (correction != null) applyProgress(tracker, tracker.currentResult(correction), state.value, NO_TEXT, "")
+                state.value = state.value.copy(
+                    notice = "لوحظ ${update.items.size} موضع في الآية ${ayah.ayah}. الملاحظة الآلية قد تخطئ.",
                 )
-                if (update.isFinal || update.segmentCompleted) persistCheckpoint(result.currentAyahIndex, result.currentWordInAyah)
-                if (tasmeeEndIndex >= 0 && result.currentAyahIndex > tasmeeEndIndex && correction == null) {
-                    stopListening(revealText = true) // v25.47: nothing stays hidden after the range is finished
-                    // v25.46 (user 37016875): the last word of the range was recited correctly -> tasmee ends and the selection clears by itself (bottom-bar or circle mic).
-                    state.value = state.value.withoutTasmeeMarks().copy(selectedAyahIndices = emptyList(), selectionBase = -1, notice = "اكتمل تسميع الآيات المحددة.") // v25.48: marks removed too
-                    return
-                }
-                if (correction != null && (update.isFinal || update.segmentCompleted) && activeCorrection == null) {
-                    activeCorrection = correction
-                    correctionWasListening = previousState.listening
-                    pauseRecognitionForCorrection(correction)
-                    playCorrection(correction)
-                }
             }
             is RecognitionUpdate.Failed -> {
                 if (activeCorrection != null) return

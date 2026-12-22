@@ -531,6 +531,61 @@ class RecitationProgressTracker(
         byKey.values.map { it.toIntArray() }
     }
 
+    /**
+     * On-device engine: the next expected word was heard. No text is passed, so no canonical word is ever
+     * presented as recognizer output. Returns false when this word is not the one expected now.
+     */
+    fun acceptHeard(ayahIndex: Int, wordIndex: Int): Boolean {
+        if (ayahIndex != currentAyahIndex) return false
+        val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return false
+        if (wordIndex !in 0 until size) return false
+        if (awaitingResume) {
+            // After a correction the reciter may restart at the corrected word or earlier in the ayah.
+            if (wordIndex > resumeAnchorLocalIndex) return false
+            awaitingResume = false
+        } else if (wordIndex != nextWordInAyah) return false
+        markMatched(wordIndex, "")
+        clearCorrectionIfResolved(globalWordIndex(ayahIndex, wordIndex))
+        noteMatch()
+        nextWordInAyah = wordIndex + 1
+        if (nextWordInAyah >= size) advanceAyah()
+        return true
+    }
+
+    /**
+     * On-device engine: a finding after the take ended. It reopens the barrier at that word and returns the
+     * correction to play, or null when automatic correction is off or another correction is active.
+     */
+    fun applyFinding(ayahIndex: Int, wordIndex: Int, observed: String): CorrectionRequest? {
+        val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return null
+        if (wordIndex !in 0 until size || activeCorrectionKey != null) return null
+        // A finding that arrives more than one ayah late is history, not a reason to move the reciter back.
+        if (ayahIndex < currentAyahIndex - 1 || ayahIndex > currentAyahIndex) return null
+        currentAyahIndex = ayahIndex
+        nextWordInAyah = wordIndex
+        resetFollowingWordsToUncertain(wordIndex)
+        markWrong(wordIndex, observed)
+        return correctionForIfEnabled(CorrectionKind.WRONG_WORD, ayahIndex, wordIndex, observed)
+    }
+
+    /** State after [acceptHeard] / [applyFinding], in the same shape [update] returns. */
+    fun currentResult(correction: CorrectionRequest? = null): RecitationProgressResult {
+        val resolved = correctedErrors.toList()
+        correctedErrors.clear()
+        return RecitationProgressResult(
+            evaluation = buildEvaluation(),
+            currentAyahIndex = currentAyahIndex,
+            currentWordInAyah = nextWordInAyah,
+            currentGlobalWordIndex = currentGlobalWordIndex(),
+            spokenWord = null,
+            spokenGlobalWordIndex = -1,
+            correction = correction,
+            correctedErrors = resolved,
+            currentAyahLocked = currentAyahHasUnresolvedError(),
+            transcriptChanged = true,
+        )
+    }
+
     private fun isClearJump(segment: List<String>, segmentIndex: Int): Boolean {
         if (segmentIndex + jumpConfirmationWords > segment.size) return false
         if (currentAyahIndex + 1 !in ayahs.indices) return false

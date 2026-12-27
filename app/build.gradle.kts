@@ -4,12 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Git-ignored local.properties first, then the environment (CI). Never written into a tracked file.
+val quranLabKey: String = java.util.Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}.getProperty("QURANLAB_KEY") ?: System.getenv("QURANLAB_KEY") ?: ""
+
 android {
     namespace = "com.example.quranoffline"
     compileSdk = 35
 
     defaultConfig {
-        buildConfigField("String", "QURANLAB_KEY", "\"" + (System.getenv("QURANLAB_KEY") ?: "") + "\"")
+        buildConfigField("String", "QURANLAB_KEY", "\"" + quranLabKey + "\"")
         applicationId = System.getenv("RECLONE_APP_ID") ?: "com.example.quranoffline"
         minSdk = 26
         targetSdk = 35

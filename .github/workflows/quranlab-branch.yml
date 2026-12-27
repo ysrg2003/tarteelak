@@ -30,7 +30,8 @@ jobs:
         run: python3 scripts/report_tests.py
       - name: Debug APK (installs beside the published app)
         env:
-          QURANLAB_KEY: ${{ secrets.QURANLAB_KEY }}
+          # A development key for com.tarteelak.quranlab; the production key must not launch under this id.
+          QURANLAB_KEY: ${{ secrets.QURANLAB_DEV_KEY }}
           RECLONE_CONTENT_URL: https://quran-content.pages.dev
           RECLONE_CONTENT_KEY: ${{ secrets.RECLONE_CONTENT_KEY }}
           RECLONE_APP_ID: com.tarteelak

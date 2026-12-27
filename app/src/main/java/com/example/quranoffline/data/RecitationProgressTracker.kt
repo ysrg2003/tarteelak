@@ -556,16 +556,19 @@ class RecitationProgressTracker(
      * On-device engine: a finding after the take ended. It reopens the barrier at that word and returns the
      * correction to play, or null when automatic correction is off or another correction is active.
      */
-    fun applyFinding(ayahIndex: Int, wordIndex: Int, observed: String): CorrectionRequest? {
+    fun applyFinding(
+        ayahIndex: Int, wordIndex: Int, observed: String, kind: CorrectionKind = CorrectionKind.WRONG_WORD,
+    ): CorrectionRequest? {
         val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return null
         if (wordIndex !in 0 until size || activeCorrectionKey != null) return null
         // A finding that arrives more than one ayah late is history, not a reason to move the reciter back.
         if (ayahIndex < currentAyahIndex - 1 || ayahIndex > currentAyahIndex) return null
+        // Never move the reciter forward over words that have not been passed.
+        nextWordInAyah = if (ayahIndex == currentAyahIndex) minOf(nextWordInAyah, wordIndex) else wordIndex
         currentAyahIndex = ayahIndex
-        nextWordInAyah = wordIndex
         resetFollowingWordsToUncertain(wordIndex)
         markWrong(wordIndex, observed)
-        return correctionForIfEnabled(CorrectionKind.WRONG_WORD, ayahIndex, wordIndex, observed)
+        return correctionForIfEnabled(kind, ayahIndex, wordIndex, observed)
     }
 
     /** State after [acceptHeard] / [applyFinding], in the same shape [update] returns. */

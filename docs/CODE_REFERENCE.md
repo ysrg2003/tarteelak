@@ -55,6 +55,13 @@ Tests: BarsPolicyTest
 - L10 `fun onActionStarted(visible: Boolean): Boolean`: An action starting hides the bars (any entry point: circle, bottom mic, sheets).
 - L23 `fun pendingActionNeverStarted(actionActive: Boolean, pendingSeen: Boolean): Boolean`: A pending action that never became active (offline microphone, a playback that failed) used to leave the ayah selection in place for good, and with a …
 
+## `EngineSettings.kt` (70 lines)
+
+Used by: MainActivity  
+
+- L20 `fun EngineCard(settings: CorrectionSettings, onUpdate: ((CorrectionSettings) -> CorrectionSettings) -> Unit)`
+- L25 `fun download(allowMetered: Boolean) { scope.launch(Dispatchers.IO) { ModelManager.prepare(context, allowMetered) } }`
+
 ## `FirstOpenSetup.kt` (162 lines)
 
 Used by: MainActivity, SetupScreenContent  
@@ -395,17 +402,17 @@ Tests: ContentBackendTest, ContentPackTest, TafsirBackendFallbackTest
 - L108 `fun parsePage(body: String): QcPage`
 - L110 `fun parsePage(o: JSONObject): QcPage`
 
-## `data/CorrectionSettings.kt` (103 lines)
+## `data/CorrectionSettings.kt` (105 lines)
 
-Used by: ImmersiveReader, LocalBackup, LocalCorrectionSettingsStore, MainActivity, OpeningBasmalaProgressTracker, QuranViewModel, RecitationProgressTracker, ReferenceAudioPlayer  
+Used by: EngineSettings, ImmersiveReader, LocalBackup, LocalCorrectionSettingsStore, MainActivity, OpeningBasmalaProgressTracker, QuranViewModel, RecitationProgressTracker, ReferenceAudioPlayer  
 Tests: CorrectionSettingsTest, HifzMushafLayoutRegressionTest, RecitationProgressTrackerTest, ReferenceAudioWindowTest
 
 - L10 `data class CorrectionSettings(…)`: User-controlled policy for automatic reference-audio corrections. The defaults deliberately preserve the current behavior: a word clip for one or two …
-- L30 `fun normalized(): CorrectionSettings`
-- L51 `companion object`
-- L78 `enum class ResumePosition`
-- L93 `fun CorrectionSettings.displayResumePosition(): String`
-- L99 `fun CorrectionSettings.displayPause(): String`
+- L32 `fun normalized(): CorrectionSettings`
+- L53 `companion object`
+- L80 `enum class ResumePosition`
+- L95 `fun CorrectionSettings.displayResumePosition(): String`
+- L101 `fun CorrectionSettings.displayPause(): String`
 
 ## `data/JuzSurahs.kt` (23 lines)
 
@@ -517,14 +524,14 @@ Used by: QuranViewModel
 - L122 `fun parse(text: String): Restored`
 - L125 `fun arr(name: String): List<JSONObject>`
 
-## `data/LocalCorrectionSettingsStore.kt` (71 lines)
+## `data/LocalCorrectionSettingsStore.kt` (73 lines)
 
 Used by: QuranViewModel  
 
 - L6 `class LocalCorrectionSettingsStore(context: Context)`: Stores only correction preferences on the device; Quran text and audio are not stored here.
 - L14 `fun current(): CorrectionSettings`
-- L43 `fun save(settings: CorrectionSettings)`
-- L66 `fun reset(): CorrectionSettings`
+- L44 `fun save(settings: CorrectionSettings)`
+- L68 `fun reset(): CorrectionSettings`
 
 ## `data/LocalGoalStore.kt` (43 lines)
 
@@ -916,7 +923,7 @@ Tests: QuranLayoutTest, QuranMetadataTest, QuranPageLayoutTest
 
 ## `data/QuranRepository.kt` (142 lines)
 
-Used by: AyahLookup, AyahSelection, LineWordSpans, LocalMemorizationProgressStore, MainActivity, Muqattaat, OpeningBasmala, OpeningBasmalaProgressTracker, ParsedCache, PronunciationSpeechMatcher, QuranComLayout, QuranMetadata, QuranPageLayout, QuranSearch, QuranViewModel, RecitationMatcher, RecitationProgressTracker, RecognizerForms, TimingWordMapper, WordReferenceLineView  
+Used by: AyahLookup, AyahSelection, LineWordSpans, LocalMemorizationProgressStore, MainActivity, Muqattaat, OpeningBasmala, OpeningBasmalaProgressTracker, ParsedCache, PronunciationSpeechMatcher, QuranComLayout, QuranLabSession, QuranMetadata, QuranPageLayout, QuranSearch, QuranViewModel, RecitationMatcher, RecitationProgressTracker, RecognizerForms, ReferenceAdapter, TimingWordMapper, WordReferenceLineView  
 Tests: AsrTranscriptAuditTest, ConjunctionDropTest, CorrectionFlowSimTest, CorrectionSettingsTest, DaggerAlifClassTest, HamzaAsAlifTest, ImlaeiCorpusAuditTest, LineWordSpansTest, LocalMemorizationProgressStoreTest, MispronunciationBoundaryTest, MuqattaatTest, OpeningBasmalaProgressTrackerTest (+21)
 
 - L11 `data class QuranWord(…)`: Quran text repository whose only runtime source is the supplied Word-derived canonical asset. Speech comparison metadata is read from precomputed fiel…
@@ -965,161 +972,161 @@ Tests: QuranTextPresentationTest
 - L67 `fun annotatedCached(text: String): AnnotatedString`: v23.3: pure function of the text, called for every word on every recomposition; memoized (bounded).
 - L74 `fun annotated(text: String): AnnotatedString`: Returns the exact input text with rendering-only spans; no code point is removed or replaced.
 
-## `data/QuranViewModel.kt` (2365 lines)
+## `data/QuranViewModel.kt` (2367 lines)
 
-Used by: CorrectionSettings, ImmersiveReader, KhatmaScreen, LocalCorrectionSettingsStore, MainActivity, MicStart, ReaderUi, SearchNav, TafsirUi, WordReferenceLineView  
+Used by: CorrectionSettings, EngineSettings, ImmersiveReader, KhatmaScreen, LocalCorrectionSettingsStore, MainActivity, MicStart, ReaderUi, SearchNav, TafsirUi, WordReferenceLineView  
 Tests: LineContainmentTest, MicOfflineTest, RecitationExitTest, StopRevealTest
 
-- L30 `enum class AssetMode { STREAM, DOWNLOAD }`
-- L31 `enum class RecitationEngine { QURANLAB_ON_DEVICE, SYSTEM_SPEECH }`
-- L32 `enum class RecitationInputMode { VOICE, TYPING }`
-- L33 `enum class ReaderScope { AYAH, SURAH, JUZ, HIZB, PAGES, QURAN }`
-- L35 `data class QuranUiState(…)`
-- L103 `private data class LoadedAssetInputs(…)`
-- L110 `private data class PreparedAssets(…)`
-- L125 `class QuranViewModel(application: Application) : AndroidViewModel(application)`
-- L185 `private fun startLayoutWatch()`: Auto-installs quran.com's page/line layout on first launch with internet, and swaps layouts when idle.
-- L217 `private fun startRecognizerFormsWatch()`: Fetches the plain-spelling copy the recitation comparison needs, then applies it to the loaded ayahs without a restart. Both flavours carry a forms ho…
-- L240 `private fun hasInternet(app: Application): Boolean`
-- L245 `private suspend fun applyLayoutWhenIdle(app: Application)`
-- L249 `private suspend fun applyLayoutWhenIdleInner(app: Application)`
-- L281 `fun setMode(mode: AssetMode)`
-- L290 `fun setEngine(engine: RecitationEngine)`
-- L296 `private fun prepareOnDeviceModel()`
-- L300 `private fun onDeviceModel() =`
-- L304 `fun setRecitationInputMode(mode: RecitationInputMode)`
-- L318 `private fun readBundledAsset(path: String): String =`
-- L321 `private fun loadPreview(): Job`
-- L353 `private fun loadAssets(mode: AssetMode)`
-- L475 `fun openSurahAt(surah: Int, ayah: Int)`: Opens a surah at a given ayah: ayah 1 uses the normal surah selection, others land on that ayah's mushaf page.
-- L482 `fun selectSurah(surah: Int)`
-- L500 `fun nextPage()`
-- L510 `fun previousPage()`
-- L517 `fun goToPage(pageNumber: Int)`: Called by the reader's horizontal touch pager.
-- L524 `private fun showPage(pageNumber: Int, notice: String?`
-- L561 `fun downloadCurrentSurah()`
-- L580 `fun deleteCurrentSurah()`
-- L599 `fun playAyah(surah: Int, ayah: Int)`
-- L601 `fun beginAyahSelection(surah: Int, ayah: Int)`
-- L607 `fun tapAyahSelection(surah: Int, ayah: Int)`
-- L618 `fun clearNotice() { if (state.value.notice.isNotEmpty()) state.value`: Drops a leftover reader message (for example after cancelling an ayah selection) so it does not follow the user into settings.
-- L620 `fun clearAyahSelection()`
-- L625 `fun clearAyahSelectionSilently()`: Same, without a notice: used when an action that never started is cleaned up and its own message must stay on screen.
-- L629 `fun playSelectedAyahs()`
-- L639 `private fun withTimings(surahs: Collection<Int>, then: () -> Unit)`: Word timings come from the Quran Foundation segments of the current reciter, loaded per surah before use.
-- L649 `private fun loadSurahTimings(surah: Int)`
-- L656 `fun playOpeningBasmala(surah: Int)`
-- L705 `private fun trackReaderWords(generation: Long, key: String)`: v25.9: follows the playback position and publishes the word being recited. Needs the reciter's own ayah file (streamed or downloaded pack), not the bu…
-- L725 `fun playFromHere(surah: Int, ayah: Int)`
-- L727 `fun playSurahFromHere(surah: Int, ayah: Int)`
-- L729 `fun playReaderScopeFromHere(scope: ReaderScope, surah: Int, ayah: Int)`
-- L731 `fun playReaderScope(scope: ReaderScope)`
-- L737 `fun stopReader()`
-- L743 `private fun startReaderIndices(selected: List<Int>, label: String, repeat: Int`
-- L765 `private fun startReader(scope: ReaderScope, surah: Int, ayah: Int)`
-- L801 `private fun queueItemsWithBasmalas(indices: List<Int>): List<ReferenceAudioPlayer.QueueItem>`: v25.12 (user 30267678): when the queue crosses into the next surah, the reciter's basmala is read first (never before Al-Fatiha or At-Tawbah).
-- L819 `private fun basmalaQueueItem(surah: Int): ReferenceAudioPlayer.QueueItem?`
-- L828 `private fun queueItemForAyah(target: QuranAyah, first: TimingSegment, last: TimingSegment): ReferenceAudioPlayer.QueueItem?`
-- L853 `private fun readerScopeLabel(scope: ReaderScope): String`
-- L862 `fun startListening()`
-- L944 `fun startTypedRecitation()`
-- L950 `fun updateTypedInput(text: String)`
-- L954 `fun submitTypedRecitation()`
-- L977 `private fun startRecognitionOrSilent()`: Starts the recognizer, or runs the session without one when there is no connection. Either way the tasmee is the same.
-- L994 `private fun startRecognitionSession()`
-- L1039 `fun startFromPreviousAyah()`
-- L1101 `private fun applyProgress(…)`: Puts a tracker result on screen; shared by the system recognizer and the on-device engine.
-- L1197 `private fun handleRecognitionUpdate(update: RecognitionUpdate)`
-- L1204 `private fun handleRecognitionUpdateInner(update: RecognitionUpdate)`
-- L1339 `private fun pauseRecognitionForBasmalaCorrection(request: CorrectionRequest)`
-- L1354 `private fun playOpeningBasmalaCorrection(request: CorrectionRequest)`
-- L1389 `private fun playOpeningBasmalaCorrectionSource(request: CorrectionRequest, firstWord: TimingSegment, ayahSource: String, bundledAs`
-- L1405 `private fun finishOpeningBasmalaCorrection(message: String)`
-- L1441 `private fun restartRecognitionAfterOpeningBasmala()`
-- L1463 `private fun recognizerTextForComparison(update: RecognitionUpdate.Text): String =`: Keep the recognizer's primary candidate as observed data. In particular, do not replace it with canonical Word spelling before judgement or display.
-- L1466 `private fun rawSpeechTextForDisplay(update: RecognitionUpdate.Text): String =`
-- L1469 `private fun rawSpeechWordForDisplay(update: RecognitionUpdate.Text): String? =`
-- L1475 `private fun openingBasmalaSpeechResult(transcript: String, isFinal: Boolean, segmentCompleted: Boolean): OpeningBasmalaSpeechResul`
-- L1505 `private fun crossedIntoRequiredBasmala(previousAyahIndex: Int, currentAyahIndex: Int): Boolean`
-- L1515 `private fun basmalaSourceAyah(): QuranAyah? =`
-- L1518 `private fun isDirectFirstAyah(transcript: String): Boolean`
-- L1541 `private fun createOpeningBasmalaTracker(ayahIndex: Int): OpeningBasmalaProgressTracker?`
-- L1552 `private fun openingBasmalaCorrectionMessage(request: CorrectionRequest): String`
-- L1557 `private fun pauseRecognitionForCorrection(request: CorrectionRequest)`
-- L1573 `fun playCorrectionForCurrentWord()`
-- L1593 `private fun playCorrection(request: CorrectionRequest)`
-- L1641 `private fun playCorrectionSource(…)`
-- L1670 `private fun finishCorrectionPlayback()`
-- L1692 `private fun trackerGlobalIndex(request: CorrectionRequest): Int =`
-- L1695 `private fun resumeAnchorFor(request: CorrectionRequest): Int`
-- L1701 `private fun correctionMessage(request: CorrectionRequest): String`
-- L1712 `private fun correctionText(prefix: String, word: String, wholeAyah: Boolean, settings: CorrectionSettings): String`
-- L1721 `private fun locateWord(globalWordIndex: Int): Pair<QuranAyah, Int>?`
-- L1730 `fun stopCorrection()`
-- L1738 `fun clearTasmeeMarks() { state.value`: Reading screen stop square / end of range: stop, reveal, and drop every tasmee mark from the page.
-- L1740 `fun stopListening(revealText: Boolean`
-- L1779 `fun stopActiveAction()`: System back while an action runs: end the action and put the page back, instead of leaving the reader with the text hidden, the bars gone and the micr…
-- L1790 `fun leaveRecitation()`: Leaving the reader (system back or the exit button) must never leave a page with ayah numbers and no text, and must not leave the microphone running. …
-- L1799 `fun startMemorizationAfterOpening(surah: Int, ayah: Int, wordIndex: Int)`: Start after the disjoined opening letters; the word index is within [ayah].
-- L1807 `fun startMemorizationFrom(surah: Int, ayah: Int)`
-- L1815 `fun setMemorizationStart(surah: Int, ayah: Int, wordIndex: Int`
-- L1829 `fun resumeFromCheckpoint()`
-- L1837 `private fun persistCheckpoint(ayahIndex: Int, wordIndex: Int)`
-- L1860 `fun saveCurrentSession()`
-- L1892 `fun saveBookmark(surah: Int, ayah: Int)`
-- L1922 `fun openSession(id: String)`
-- L1949 `fun setDailyGoal(targetAyahs: Int) { goalStore.setTarget(targetAyahs); state.value`
-- L1951 `fun updateCorrectionSettings(transform: (CorrectionSettings) -> CorrectionSettings)`
-- L1958 `fun resetCorrectionSettings()`
-- L1965 `fun exportReport(format: String, scope: String`: Builds a sessions + errors report (xlsx, docx or pdf) in cache/exports off the main thread, then hands the file to onReady for the share sheet.
-- L1998 `fun exportBackup(uri: android.net.Uri)`
-- L2016 `fun restoreBackup(uri: android.net.Uri)`: v25.57: restore adds what is missing (matched by id); nothing in the app is deleted.
-- L2047 `fun clearSessions() { store.clear(); state.value`
-- L2049 `fun clearCorrectedErrors()`
-- L2054 `override fun onCleared() { recognitionGeneration++; onlineSession?.stop(); progressTracker`
-- L2056 `private fun page(ayahs: List<QuranAyah>, metadata: QuranMetadata, pageNumber: Int): List<QuranAyah> =`
-- L2059 `private fun globalWordOffset(allAyahs: List<QuranAyah>, firstVisibleAyah: QuranAyah?): Int =`
-- L2062 `private fun shouldListenForOpeningBasmala(ayahIndex: Int): Boolean`
-- L2069 `private fun pageForAyahIndex(index: Int): Int`
-- L2075 `private fun recordMark(kind: SaveMarkKind, surah: Int, ayah: Int, page: Int, wordIndex: Int)`: ---- Save-marks (v19): tasmee/hifz and reading/listening are kept apart, last 3 each. ----
-- L2081 `private fun recordReadFromKey(key: String)`
-- L2093 `fun setErrorLogEnabled(on: Boolean)`
-- L2098 `fun openSaveMark(id: String)`
-- L2115 `suspend fun searchAyahs(query: String, surah: Int?): SearchOutcome`: Runs on a background dispatcher; the normalised index is built once per loaded Quran.
-- L2123 `fun warmSearchIndex() { viewModelScope.launch { searchAyahs("x", null) } }`: Builds the search index off the main thread ahead of the first query.
-- L2125 `fun pageOfAyah(surah: Int, ayah: Int): Int?`
-- L2128 `fun jumpToPage(page: Int)`: Opens the mushaf page that holds this ayah (stops any playback first).
-- L2136 `fun resolveQuickNav(surah: Int?, ayah: Int?, juz: Int?, hizb: Int?, page: Int?, lastField: String): Int?`
-- L2151 `private fun khatmaOf(kind: SaveMarkKind)`: ---- Khatmat (v19.2) ----
-- L2153 `private fun putKhatma(k: KhatmaState)`
-- L2159 `private fun refreshKhatmaList()`
-- L2169 `fun updateKhatma(id: String, change: (KhatmaState) -> KhatmaState)`: Edits any khatma by id. Reminders and tracking follow only the active one of each kind.
-- L2178 `fun renameKhatma(id: String, name: String) { khatmaList.rename(id, name); refreshKhatmaList() }`
-- L2180 `fun addKhatma(name: String, kind: SaveMarkKind, makeActive: Boolean): String`
-- L2186 `fun activateKhatma(id: String)`
-- L2193 `fun deleteKhatma(id: String)`
-- L2200 `fun openKhatmaIndex(idx: Int)`
-- L2205 `private fun recordKhatma(kind: SaveMarkKind, indices: List<Int>)`
-- L2212 `fun setKhatmaTarget(kind: SaveMarkKind, perDay: Int)`
-- L2214 `fun setKhatmaTargetUnit(kind: SaveMarkKind, unit: Int)`
-- L2216 `fun setKhatmaRepeat(kind: SaveMarkKind, minutes: Int, count: Int)`
-- L2222 `fun setKhatmaReminder(kind: SaveMarkKind, on: Boolean, hour: Int, minute: Int)`
-- L2229 `fun openKhatmaPosition(kind: SaveMarkKind)`: Opens the page of the last ayah covered in this khatma.
-- L2236 `fun playCustomRange(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int, repeat: Int)`: "مخصص": plays an explicit ayah range in mushaf order, repeated 1..5 times.
-- L2247 `private fun toArabicDigits(n: Int): String`
-- L2250 `fun ayahShareText(surah: Int, ayah: Int): String?`: Text for copy/share (user, v24.9): each ayah is an opening parenthesis, the ayah text, a closing parenthesis, nothing else added.
-- L2257 `fun nm(n: Int)`
-- L2263 `fun prepareTasmeeForSelection(surah: Int, ayah: Int)`: Radial menu "tasmee": start at the first selected ayah (or the tapped one) and stop after the last selected one.
-- L2276 `fun prepareTasmeeRange(scope: ReaderScope, surah: Int, ayah: Int)`: Tasmee over a range chosen like the quick-navigation options, starting at [surah]:[ayah]. Stops after the range; QURAN has no end.
-- L2280 `fun m(i: Int)`
-- L2297 `fun prepareTasmeeByRange(byJuz: Boolean, from: Int, to: Int)`: v24.4: tasmee from page [from] to page [to] (inclusive, either order), or from juz [from] to juz [to].
-- L2311 `private fun announceTasmeeEnd(lastIndex: Int)`: Tells the user where the chosen tasmee range stops (v24.3).
-- L2319 `fun prepareTasmeeCustom(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int)`
-- L2332 `fun tasmeeAnchor(): Pair<Int, Int>?`: Where tasmee will start if the user just presses the microphone (same rule as startListening).
-- L2339 `fun playSelectionOrAyah(surah: Int, ayah: Int)`: Radial menu "listen": the selection only, or the tapped ayah when nothing is selected.
-- L2345 `internal fun QuranUiState.withoutTasmeeMarks(): QuranUiState`: v25.48 (user 37358631): after tasmee ends or is stopped the page shows no green/red marks, no highlight and no tasmee-mode view.
-- L2350 `internal fun hiddenAfterStop(…)`
-- L2363 `internal fun hiddenAfterExit(listening: Boolean, hidden: Boolean, tasmeeHidText: Boolean): Boolean =`: What the page must look like after leaving the reader: a tasmee session may not leave it hidden, a deliberate hide stays.
+- L29 `enum class AssetMode { STREAM, DOWNLOAD }`
+- L30 `enum class RecitationEngine { QURANLAB_ON_DEVICE, SYSTEM_SPEECH }`
+- L31 `enum class RecitationInputMode { VOICE, TYPING }`
+- L32 `enum class ReaderScope { AYAH, SURAH, JUZ, HIZB, PAGES, QURAN }`
+- L34 `data class QuranUiState(…)`
+- L102 `private data class LoadedAssetInputs(…)`
+- L109 `private data class PreparedAssets(…)`
+- L124 `class QuranViewModel(application: Application) : AndroidViewModel(application)`
+- L184 `private fun startLayoutWatch()`: Auto-installs quran.com's page/line layout on first launch with internet, and swaps layouts when idle.
+- L216 `private fun startRecognizerFormsWatch()`: Fetches the plain-spelling copy the recitation comparison needs, then applies it to the loaded ayahs without a restart. Both flavours carry a forms ho…
+- L239 `private fun hasInternet(app: Application): Boolean`
+- L244 `private suspend fun applyLayoutWhenIdle(app: Application)`
+- L248 `private suspend fun applyLayoutWhenIdleInner(app: Application)`
+- L280 `fun setMode(mode: AssetMode)`
+- L289 `fun setEngine(engine: RecitationEngine)`
+- L295 `private fun prepareOnDeviceModel()`
+- L299 `private fun onDeviceModel() =`
+- L303 `fun setRecitationInputMode(mode: RecitationInputMode)`
+- L317 `private fun readBundledAsset(path: String): String =`
+- L320 `private fun loadPreview(): Job`
+- L352 `private fun loadAssets(mode: AssetMode)`
+- L474 `fun openSurahAt(surah: Int, ayah: Int)`: Opens a surah at a given ayah: ayah 1 uses the normal surah selection, others land on that ayah's mushaf page.
+- L481 `fun selectSurah(surah: Int)`
+- L499 `fun nextPage()`
+- L509 `fun previousPage()`
+- L516 `fun goToPage(pageNumber: Int)`: Called by the reader's horizontal touch pager.
+- L523 `private fun showPage(pageNumber: Int, notice: String?`
+- L560 `fun downloadCurrentSurah()`
+- L579 `fun deleteCurrentSurah()`
+- L598 `fun playAyah(surah: Int, ayah: Int)`
+- L600 `fun beginAyahSelection(surah: Int, ayah: Int)`
+- L606 `fun tapAyahSelection(surah: Int, ayah: Int)`
+- L617 `fun clearNotice() { if (state.value.notice.isNotEmpty()) state.value`: Drops a leftover reader message (for example after cancelling an ayah selection) so it does not follow the user into settings.
+- L619 `fun clearAyahSelection()`
+- L624 `fun clearAyahSelectionSilently()`: Same, without a notice: used when an action that never started is cleaned up and its own message must stay on screen.
+- L628 `fun playSelectedAyahs()`
+- L638 `private fun withTimings(surahs: Collection<Int>, then: () -> Unit)`: Word timings come from the Quran Foundation segments of the current reciter, loaded per surah before use.
+- L648 `private fun loadSurahTimings(surah: Int)`
+- L655 `fun playOpeningBasmala(surah: Int)`
+- L704 `private fun trackReaderWords(generation: Long, key: String)`: v25.9: follows the playback position and publishes the word being recited. Needs the reciter's own ayah file (streamed or downloaded pack), not the bu…
+- L724 `fun playFromHere(surah: Int, ayah: Int)`
+- L726 `fun playSurahFromHere(surah: Int, ayah: Int)`
+- L728 `fun playReaderScopeFromHere(scope: ReaderScope, surah: Int, ayah: Int)`
+- L730 `fun playReaderScope(scope: ReaderScope)`
+- L736 `fun stopReader()`
+- L742 `private fun startReaderIndices(selected: List<Int>, label: String, repeat: Int`
+- L764 `private fun startReader(scope: ReaderScope, surah: Int, ayah: Int)`
+- L800 `private fun queueItemsWithBasmalas(indices: List<Int>): List<ReferenceAudioPlayer.QueueItem>`: v25.12 (user 30267678): when the queue crosses into the next surah, the reciter's basmala is read first (never before Al-Fatiha or At-Tawbah).
+- L818 `private fun basmalaQueueItem(surah: Int): ReferenceAudioPlayer.QueueItem?`
+- L827 `private fun queueItemForAyah(target: QuranAyah, first: TimingSegment, last: TimingSegment): ReferenceAudioPlayer.QueueItem?`
+- L852 `private fun readerScopeLabel(scope: ReaderScope): String`
+- L861 `fun startListening()`
+- L943 `fun startTypedRecitation()`
+- L949 `fun updateTypedInput(text: String)`
+- L953 `fun submitTypedRecitation()`
+- L976 `private fun startRecognitionOrSilent()`: Starts the recognizer, or runs the session without one when there is no connection. Either way the tasmee is the same.
+- L993 `private fun startRecognitionSession()`
+- L1038 `fun startFromPreviousAyah()`
+- L1100 `private fun applyProgress(…)`: Puts a tracker result on screen; shared by the system recognizer and the on-device engine.
+- L1196 `private fun handleRecognitionUpdate(update: RecognitionUpdate)`
+- L1203 `private fun handleRecognitionUpdateInner(update: RecognitionUpdate)`
+- L1341 `private fun pauseRecognitionForBasmalaCorrection(request: CorrectionRequest)`
+- L1356 `private fun playOpeningBasmalaCorrection(request: CorrectionRequest)`
+- L1391 `private fun playOpeningBasmalaCorrectionSource(request: CorrectionRequest, firstWord: TimingSegment, ayahSource: String, bundledAs`
+- L1407 `private fun finishOpeningBasmalaCorrection(message: String)`
+- L1443 `private fun restartRecognitionAfterOpeningBasmala()`
+- L1465 `private fun recognizerTextForComparison(update: RecognitionUpdate.Text): String =`: Keep the recognizer's primary candidate as observed data. In particular, do not replace it with canonical Word spelling before judgement or display.
+- L1468 `private fun rawSpeechTextForDisplay(update: RecognitionUpdate.Text): String =`
+- L1471 `private fun rawSpeechWordForDisplay(update: RecognitionUpdate.Text): String? =`
+- L1477 `private fun openingBasmalaSpeechResult(transcript: String, isFinal: Boolean, segmentCompleted: Boolean): OpeningBasmalaSpeechResul`
+- L1507 `private fun crossedIntoRequiredBasmala(previousAyahIndex: Int, currentAyahIndex: Int): Boolean`
+- L1517 `private fun basmalaSourceAyah(): QuranAyah? =`
+- L1520 `private fun isDirectFirstAyah(transcript: String): Boolean`
+- L1543 `private fun createOpeningBasmalaTracker(ayahIndex: Int): OpeningBasmalaProgressTracker?`
+- L1554 `private fun openingBasmalaCorrectionMessage(request: CorrectionRequest): String`
+- L1559 `private fun pauseRecognitionForCorrection(request: CorrectionRequest)`
+- L1575 `fun playCorrectionForCurrentWord()`
+- L1595 `private fun playCorrection(request: CorrectionRequest)`
+- L1643 `private fun playCorrectionSource(…)`
+- L1672 `private fun finishCorrectionPlayback()`
+- L1694 `private fun trackerGlobalIndex(request: CorrectionRequest): Int =`
+- L1697 `private fun resumeAnchorFor(request: CorrectionRequest): Int`
+- L1703 `private fun correctionMessage(request: CorrectionRequest): String`
+- L1714 `private fun correctionText(prefix: String, word: String, wholeAyah: Boolean, settings: CorrectionSettings): String`
+- L1723 `private fun locateWord(globalWordIndex: Int): Pair<QuranAyah, Int>?`
+- L1732 `fun stopCorrection()`
+- L1740 `fun clearTasmeeMarks() { state.value`: Reading screen stop square / end of range: stop, reveal, and drop every tasmee mark from the page.
+- L1742 `fun stopListening(revealText: Boolean`
+- L1781 `fun stopActiveAction()`: System back while an action runs: end the action and put the page back, instead of leaving the reader with the text hidden, the bars gone and the micr…
+- L1792 `fun leaveRecitation()`: Leaving the reader (system back or the exit button) must never leave a page with ayah numbers and no text, and must not leave the microphone running. …
+- L1801 `fun startMemorizationAfterOpening(surah: Int, ayah: Int, wordIndex: Int)`: Start after the disjoined opening letters; the word index is within [ayah].
+- L1809 `fun startMemorizationFrom(surah: Int, ayah: Int)`
+- L1817 `fun setMemorizationStart(surah: Int, ayah: Int, wordIndex: Int`
+- L1831 `fun resumeFromCheckpoint()`
+- L1839 `private fun persistCheckpoint(ayahIndex: Int, wordIndex: Int)`
+- L1862 `fun saveCurrentSession()`
+- L1894 `fun saveBookmark(surah: Int, ayah: Int)`
+- L1924 `fun openSession(id: String)`
+- L1951 `fun setDailyGoal(targetAyahs: Int) { goalStore.setTarget(targetAyahs); state.value`
+- L1953 `fun updateCorrectionSettings(transform: (CorrectionSettings) -> CorrectionSettings)`
+- L1960 `fun resetCorrectionSettings()`
+- L1967 `fun exportReport(format: String, scope: String`: Builds a sessions + errors report (xlsx, docx or pdf) in cache/exports off the main thread, then hands the file to onReady for the share sheet.
+- L2000 `fun exportBackup(uri: android.net.Uri)`
+- L2018 `fun restoreBackup(uri: android.net.Uri)`: v25.57: restore adds what is missing (matched by id); nothing in the app is deleted.
+- L2049 `fun clearSessions() { store.clear(); state.value`
+- L2051 `fun clearCorrectedErrors()`
+- L2056 `override fun onCleared() { recognitionGeneration++; onlineSession?.stop(); progressTracker`
+- L2058 `private fun page(ayahs: List<QuranAyah>, metadata: QuranMetadata, pageNumber: Int): List<QuranAyah> =`
+- L2061 `private fun globalWordOffset(allAyahs: List<QuranAyah>, firstVisibleAyah: QuranAyah?): Int =`
+- L2064 `private fun shouldListenForOpeningBasmala(ayahIndex: Int): Boolean`
+- L2071 `private fun pageForAyahIndex(index: Int): Int`
+- L2077 `private fun recordMark(kind: SaveMarkKind, surah: Int, ayah: Int, page: Int, wordIndex: Int)`: ---- Save-marks (v19): tasmee/hifz and reading/listening are kept apart, last 3 each. ----
+- L2083 `private fun recordReadFromKey(key: String)`
+- L2095 `fun setErrorLogEnabled(on: Boolean)`
+- L2100 `fun openSaveMark(id: String)`
+- L2117 `suspend fun searchAyahs(query: String, surah: Int?): SearchOutcome`: Runs on a background dispatcher; the normalised index is built once per loaded Quran.
+- L2125 `fun warmSearchIndex() { viewModelScope.launch { searchAyahs("x", null) } }`: Builds the search index off the main thread ahead of the first query.
+- L2127 `fun pageOfAyah(surah: Int, ayah: Int): Int?`
+- L2130 `fun jumpToPage(page: Int)`: Opens the mushaf page that holds this ayah (stops any playback first).
+- L2138 `fun resolveQuickNav(surah: Int?, ayah: Int?, juz: Int?, hizb: Int?, page: Int?, lastField: String): Int?`
+- L2153 `private fun khatmaOf(kind: SaveMarkKind)`: ---- Khatmat (v19.2) ----
+- L2155 `private fun putKhatma(k: KhatmaState)`
+- L2161 `private fun refreshKhatmaList()`
+- L2171 `fun updateKhatma(id: String, change: (KhatmaState) -> KhatmaState)`: Edits any khatma by id. Reminders and tracking follow only the active one of each kind.
+- L2180 `fun renameKhatma(id: String, name: String) { khatmaList.rename(id, name); refreshKhatmaList() }`
+- L2182 `fun addKhatma(name: String, kind: SaveMarkKind, makeActive: Boolean): String`
+- L2188 `fun activateKhatma(id: String)`
+- L2195 `fun deleteKhatma(id: String)`
+- L2202 `fun openKhatmaIndex(idx: Int)`
+- L2207 `private fun recordKhatma(kind: SaveMarkKind, indices: List<Int>)`
+- L2214 `fun setKhatmaTarget(kind: SaveMarkKind, perDay: Int)`
+- L2216 `fun setKhatmaTargetUnit(kind: SaveMarkKind, unit: Int)`
+- L2218 `fun setKhatmaRepeat(kind: SaveMarkKind, minutes: Int, count: Int)`
+- L2224 `fun setKhatmaReminder(kind: SaveMarkKind, on: Boolean, hour: Int, minute: Int)`
+- L2231 `fun openKhatmaPosition(kind: SaveMarkKind)`: Opens the page of the last ayah covered in this khatma.
+- L2238 `fun playCustomRange(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int, repeat: Int)`: "مخصص": plays an explicit ayah range in mushaf order, repeated 1..5 times.
+- L2249 `private fun toArabicDigits(n: Int): String`
+- L2252 `fun ayahShareText(surah: Int, ayah: Int): String?`: Text for copy/share (user, v24.9): each ayah is an opening parenthesis, the ayah text, a closing parenthesis, nothing else added.
+- L2259 `fun nm(n: Int)`
+- L2265 `fun prepareTasmeeForSelection(surah: Int, ayah: Int)`: Radial menu "tasmee": start at the first selected ayah (or the tapped one) and stop after the last selected one.
+- L2278 `fun prepareTasmeeRange(scope: ReaderScope, surah: Int, ayah: Int)`: Tasmee over a range chosen like the quick-navigation options, starting at [surah]:[ayah]. Stops after the range; QURAN has no end.
+- L2282 `fun m(i: Int)`
+- L2299 `fun prepareTasmeeByRange(byJuz: Boolean, from: Int, to: Int)`: v24.4: tasmee from page [from] to page [to] (inclusive, either order), or from juz [from] to juz [to].
+- L2313 `private fun announceTasmeeEnd(lastIndex: Int)`: Tells the user where the chosen tasmee range stops (v24.3).
+- L2321 `fun prepareTasmeeCustom(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int)`
+- L2334 `fun tasmeeAnchor(): Pair<Int, Int>?`: Where tasmee will start if the user just presses the microphone (same rule as startListening).
+- L2341 `fun playSelectionOrAyah(surah: Int, ayah: Int)`: Radial menu "listen": the selection only, or the tapped ayah when nothing is selected.
+- L2347 `internal fun QuranUiState.withoutTasmeeMarks(): QuranUiState`: v25.48 (user 37358631): after tasmee ends or is stopped the page shows no green/red marks, no highlight and no tasmee-mode view.
+- L2352 `internal fun hiddenAfterStop(…)`
+- L2365 `internal fun hiddenAfterExit(listening: Boolean, hidden: Boolean, tasmeeHidText: Boolean): Boolean =`: What the page must look like after leaving the reader: a tasmee session may not leave it hidden, a deliberate hide stays.
 
 ## `data/RecitationMatcher.kt` (517 lines)
 
@@ -1164,7 +1171,7 @@ Tests: AmbiguityReportTest, AsrTranscriptAuditTest, CorrectionSettingsTest, Dagg
 - L425 `private fun alignGreedy(expected: List<QuranWord>, observed: List<String>): List<AlignmentStep>`: Walk from the current anchor and prefer the earliest local match. A global edit-distance backtrace can choose a later duplicate when two repeated Qura…
 - L462 `private fun align(expected: List<QuranWord>, observed: List<String>): List<AlignmentStep>`
 
-## `data/RecitationProgressTracker.kt` (854 lines)
+## `data/RecitationProgressTracker.kt` (857 lines)
 
 Used by: LocalBackup, LocalRecitationErrorStore, MainActivity, OpeningBasmalaProgressTracker, QuranViewModel  
 Tests: AsrTranscriptAuditTest, ConjunctionDropTest, CorrectionFlowSimTest, CorrectionSettingsTest, DaggerAlifClassTest, LocalMemorizationProgressStoreTest, LocalRecitationErrorStoreTest, LogExportTest, MispronunciationBoundaryTest, MuqattaatTest, OpeningBasmalaProgressTrackerTest, RecitationProgressTrackerTest (+5)
@@ -1191,34 +1198,34 @@ Tests: AsrTranscriptAuditTest, ConjunctionDropTest, CorrectionFlowSimTest, Corre
 - L473 `private fun isPotentialWordPrefix(token: String): Boolean`
 - L489 `private fun consecutiveIssueCount(…)`
 - L538 `fun acceptHeard(ayahIndex: Int, wordIndex: Int): Boolean`: On-device engine: the next expected word was heard. No text is passed, so no canonical word is ever presented as recognizer output. Returns false when…
-- L559 `fun applyFinding(ayahIndex: Int, wordIndex: Int, observed: String): CorrectionRequest?`: On-device engine: a finding after the take ended. It reopens the barrier at that word and returns the correction to play, or null when automatic corre…
-- L572 `fun currentResult(correction: CorrectionRequest?`: State after [acceptHeard] / [applyFinding], in the same shape [update] returns.
-- L589 `private fun isClearJump(segment: List<String>, segmentIndex: Int): Boolean`
-- L607 `private fun acceptedGlobalWordIndex(token: String, fallback: Int): Int`
-- L616 `private fun markMatched(localIndex: Int, observed: String)`
-- L636 `private fun markMissing(localIndex: Int)`
-- L642 `private fun resetFollowingWordsToUncertain(localIndex: Int)`
-- L653 `private fun markWrong(localIndex: Int, observed: String)`
-- L659 `private fun correctionForIfEnabled(…)`
-- L677 `private fun correctionFor(…)`
-- L696 `private fun noteIssue(): Int`: One issue event, counted across segments so the whole-ayah rule can actually reach its threshold.
-- L702 `private fun noteMatch() { consecutiveIssueAyah`
-- L704 `private fun shouldReadWholeAyah(issueCount: Int): Boolean =`
-- L707 `private fun clearCorrectionIfResolved(globalIndex: Int?)`
-- L714 `private fun currentAyahHasUnresolvedError(): Boolean`
-- L722 `private fun advanceAyah()`
-- L738 `private fun currentGlobalWordIndex(): Int`
-- L743 `private fun setEvaluation(globalIndex: Int, evaluation: WordEvaluation)`
-- L760 `private fun buildEvaluation(): RecitationEvaluation`
-- L773 `private fun matchCompleteAyahFromReference(tokens: List<String>): Boolean`: Uses the complete Sheikh-derived ayah phrase as a second-level check. It runs only at the beginning of an ayah and only on a stable complete phrase, s…
-- L797 `private fun matchesWord(ayahIndex: Int, localWordIndex: Int, observed: String): Boolean`
-- L820 `private fun tokenize(text: String): List<String>`: Preserve the recognizer token as observed data. Arabic normalization is performed only inside the speech matcher; it must not turn the observed result…
-- L824 `private fun rawLastToken(text: String): String? =`
-- L827 `private fun longestCommonPrefix(first: List<String>, second: List<String>): Int`
-- L834 `private class Shared(val words: List<QuranWord>, val pristine: List<WordEvaluation>)`
-- L836 `companion object`
-- L839 `private fun sharedFor(ayahs: List<QuranAyah>): Shared`
-- L851 `fun prewarm(ayahs: List<QuranAyah>) { sharedFor(ayahs) }`: Build the shared word tables off the main thread before the first recitation starts.
+- L559 `fun applyFinding(…)`: On-device engine: a finding after the take ended. It reopens the barrier at that word and returns the correction to play, or null when automatic corre…
+- L575 `fun currentResult(correction: CorrectionRequest?`: State after [acceptHeard] / [applyFinding], in the same shape [update] returns.
+- L592 `private fun isClearJump(segment: List<String>, segmentIndex: Int): Boolean`
+- L610 `private fun acceptedGlobalWordIndex(token: String, fallback: Int): Int`
+- L619 `private fun markMatched(localIndex: Int, observed: String)`
+- L639 `private fun markMissing(localIndex: Int)`
+- L645 `private fun resetFollowingWordsToUncertain(localIndex: Int)`
+- L656 `private fun markWrong(localIndex: Int, observed: String)`
+- L662 `private fun correctionForIfEnabled(…)`
+- L680 `private fun correctionFor(…)`
+- L699 `private fun noteIssue(): Int`: One issue event, counted across segments so the whole-ayah rule can actually reach its threshold.
+- L705 `private fun noteMatch() { consecutiveIssueAyah`
+- L707 `private fun shouldReadWholeAyah(issueCount: Int): Boolean =`
+- L710 `private fun clearCorrectionIfResolved(globalIndex: Int?)`
+- L717 `private fun currentAyahHasUnresolvedError(): Boolean`
+- L725 `private fun advanceAyah()`
+- L741 `private fun currentGlobalWordIndex(): Int`
+- L746 `private fun setEvaluation(globalIndex: Int, evaluation: WordEvaluation)`
+- L763 `private fun buildEvaluation(): RecitationEvaluation`
+- L776 `private fun matchCompleteAyahFromReference(tokens: List<String>): Boolean`: Uses the complete Sheikh-derived ayah phrase as a second-level check. It runs only at the beginning of an ayah and only on a stable complete phrase, s…
+- L800 `private fun matchesWord(ayahIndex: Int, localWordIndex: Int, observed: String): Boolean`
+- L823 `private fun tokenize(text: String): List<String>`: Preserve the recognizer token as observed data. Arabic normalization is performed only inside the speech matcher; it must not turn the observed result…
+- L827 `private fun rawLastToken(text: String): String? =`
+- L830 `private fun longestCommonPrefix(first: List<String>, second: List<String>): Int`
+- L837 `private class Shared(val words: List<QuranWord>, val pristine: List<WordEvaluation>)`
+- L839 `companion object`
+- L842 `private fun sharedFor(ayahs: List<QuranAyah>): Shared`
+- L854 `fun prewarm(ayahs: List<QuranAyah>) { sharedFor(ayahs) }`: Build the shared word tables off the main thread before the first recitation starts.
 
 ## `data/Reciters.kt` (46 lines)
 
@@ -1232,9 +1239,9 @@ Tests: RecitersTest
 - L33 `fun ensureLoaded(context: Context)`
 - L40 `fun select(context: Context, id: Int)`
 
-## `data/RecognitionUpdate.kt` (25 lines)
+## `data/RecognitionUpdate.kt` (27 lines)
 
-Used by: OnlineSpeechSession, QuranViewModel, SpeechEngine, SpeechEngineFactory  
+Used by: OnlineSpeechSession, QuranLabSession, QuranViewModel, SpeechEngine, SpeechEngineFactory  
 
 - L5 `sealed interface RecognitionUpdate`
 - L6 `data object Started : RecognitionUpdate`
@@ -1242,7 +1249,8 @@ Used by: OnlineSpeechSession, QuranViewModel, SpeechEngine, SpeechEngineFactory
 - L18 `data class Failed(val message: String, /** True when the recognizer failed because there is no network, not because of the app. */`
 - L20 `data class Heard(val ayahIndex: Int, val words: List<Int>) : RecognitionUpdate`: On-device engine: these words of the ayah were heard. No text is involved.
 - L22 `data class Findings(val ayahIndex: Int, val items: List<Finding>) : RecognitionUpdate`: On-device engine: findings for an ayah after its take ended.
-- L23 `data object Stopped : RecognitionUpdate`
+- L24 `data class Unjudged(val ayahIndex: Int) : RecognitionUpdate`: On-device engine: the take was too long to check.
+- L25 `data object Stopped : RecognitionUpdate`
 
 ## `data/RecognizerForms.kt` (192 lines)
 
@@ -1370,7 +1378,7 @@ Tests: FirstOpenSetupTest
 
 ## `data/SpeechEngine.kt` (8 lines)
 
-Used by: OnlineSpeechSession, QuranViewModel, SpeechEngineFactory  
+Used by: OnlineSpeechSession, QuranLabSession, QuranViewModel, SpeechEngineFactory  
 
 - L4 `interface SpeechEngine`: A live speech-to-text source that reports through RecognitionUpdate.
 - L5 `fun start()`
@@ -1544,10 +1552,10 @@ Tests: ReferenceTimingFromSegmentsTest, SegmentExpansionTest
 - L111 `fun expand(raw: List<IntArray>): List<Seg>`: v16: turns Quran.Foundation `[startWord0, endWordExclusive, startMs, endMs]` rows into one window per word (1-based, in order). QF merges a word with …
 - L145 `fun wordAt(segs: List<Seg>, posMs: Int): Int?`: Word being recited at [posMs]: the last word that has started (it stays lit through short gaps); null before the first word.
 
-## `data/quranlab/AyahUnits.kt` (65 lines)
+## `data/quranlab/AyahUnits.kt` (76 lines)
 
-Used by: FeedbackEngine, PhonemeFollower, QuranViewModel  
-Tests: FeedbackEngineTest
+Used by: FeedbackEngine, PhonemeFollower, QuranLabSession, ReferenceAdapter  
+Tests: EngineVectorsTest, FeedbackEngineTest
 
 - L4 `object Tok`: Token ids of TajweedFormer V4 (38 tokens).
 - L7 `fun isConsonant(t: Int)`
@@ -1558,53 +1566,109 @@ Tests: FeedbackEngineTest
 - L15 `data class Madd(val cls: MaddClass, val counts: Set<Int>)`
 - L18 `class AyahUnits(…)`: One expected ayah: units without word bars, each tagged with the app's word index.
 - L27 `operator fun plus(next: AyahUnits)`: Appends [next]; its word indices continue after this one's.
-- L34 `companion object`
-- L40 `fun from(…)`: [ref] is `reference.units()` (word bars included). Quran Lab spells opening letters as several words, the app as one, so the extra leading words are m…
+- L35 `fun fromWord(word: Int): AyahUnits`: The units from [word] on; that word becomes word 0.
+- L45 `companion object`
+- L51 `fun from(…)`: [ref] is `reference.units()` (word bars included). Quran Lab spells opening letters as several words, the app as one, so the extra leading words are m…
 
-## `data/quranlab/CalibrationJson.kt` (34 lines)
+## `data/quranlab/CalibrationJson.kt` (42 lines)
 
-Tests: FeedbackEngineTest
+Used by: QuranLabSession  
+Tests: EngineVectorsTest, FeedbackEngineTest
 
-- L6 `object CalibrationJson`: Reads `TajweedCalibration.json` for one context ("160ms", "320ms", "480ms") and one threshold set.
+- L6 `object CalibrationJson`: Reads `model.calibration.json` for one context (for example "c16_l64") and one threshold set.
 - L7 `fun parse(json: String, context: String, set: String`
-- L14 `fun status(o: JSONObject?)`
-- L16 `fun JSONObject.number(k: String): Double?`
+- L10 `fun parse(root: JSONObject, context: String, set: String, optIn: Set<String>): Calibration?`
+- L17 `fun status(o: JSONObject?)`
+- L19 `fun JSONObject.number(k: String): Double?`
 
-## `data/quranlab/FeedbackEngine.kt` (269 lines)
+## `data/quranlab/FeedbackEngine.kt` (322 lines)
 
-Used by: CalibrationJson, QuranViewModel, RecognitionUpdate  
-Tests: FeedbackEngineTest
+Used by: CalibrationJson, QuranLabSession, QuranViewModel, RecognitionUpdate  
+Tests: EngineVectorsTest, FeedbackEngineTest
 
-- L11 `class Head(val frames: Int, val classes: Int, val values: FloatArray)`: A model head over a whole take: `values[frame * classes + cls]`.
-- L13 `fun at(t: Int, c: Int): Double`
-- L16 `enum class SiteClass { VOWEL_SUB, VOWEL_DEL, VOWEL_INS, SHORT_TO_LONG, LONG_TO_SHORT, CONS_SUB, CONS_DEL;`
-- L20 `enum class CheckStatus { VALIDATED, EXPERIMENTAL, UNVERIFIED, OFF;`
-- L21 `fun shown(experimentalOptIn: Boolean)`
-- L25 `class Calibration(…)`: One threshold set of one context, read from `model.calibration`. Nothing here has a default value.
-- L36 `sealed class Finding(val unit: Int, val word: Int, val status: CheckStatus)`
-- L37 `class Sound(unit: Int, word: Int, status: CheckStatus, val cls: SiteClass, val score: Double,`
-- L39 `class MaddLength(unit: Int, word: Int, status: CheckStatus, val heardCount: Int, val allowed: Set<Int>) :`
-- L45 `private fun add(a: Double, b: Double): Double =`
-- L52 `class Ctc(private val p: Head, private val units: IntArray)`: CTC likelihood of one unit sequence, plus exact cheap rescoring of "replace units s until e". Forward values of the unchanged prefix and backward valu…
-- L94 `private fun blankColumn(prevUnit: DoubleArray?, first: Boolean)`
-- L99 `private fun unitColumn(u: Int, blank: DoubleArray, prev: DoubleArray?, prevId: Int, first: Boolean) =`
-- L110 `fun replaced(s: Int, e: Int, w: IntArray): Double`: Log likelihood of the units with [s, e) replaced by [w].
-- L132 `object FeedbackEngine`
-- L139 `private class Alt(val s: Int, val e: Int, val w: IntArray, val cls: SiteClass)`
-- L142 `fun foldBar(h: Head): Head`: `inter1_log_probs` with the word bar's probability folded into blank.
-- L152 `private fun window(units: IntArray, site: Int) =`
-- L155 `private fun alternatives(u: IntArray, site: Int): List<Alt>`
-- L182 `fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration, experimental: Boolean): List<Finding.Sound>`
-- L212 `fun spans(ayah: AyahUnits, timing: Head): Array<IntRange>?`: Viterbi frame spans (start, end exclusive) per unit on the timing head; null when the take is too short.
-- L246 `fun madd(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration, experimental: Boolean): List<Finding.MaddLength>`
+- L11 `class Head(…)`: A model head over a whole take: `values[frame * classes + cls]`.
+- L17 `fun at(t: Int, c: Int): Double`
+- L20 `enum class SiteClass { VOWEL_SUB, VOWEL_DEL, VOWEL_INS, SHORT_TO_LONG, LONG_TO_SHORT, CONS_SUB, CONS_DEL;`
+- L24 `enum class CheckStatus { VALIDATED, EXPERIMENTAL, UNVERIFIED, OFF;`
+- L25 `fun shown(chosen: Boolean)`
+- L29 `class Calibration(…)`: One threshold set of one context, read from `model.calibration`. Nothing here has a default value.
+- L44 `fun shows(name: String, status: CheckStatus)`
+- L47 `sealed class Finding(val unit: Int, val word: Int, val status: CheckStatus)`
+- L48 `class Sound(unit: Int, word: Int, status: CheckStatus, val cls: SiteClass, val score: Double,`
+- L50 `class MaddLength(unit: Int, word: Int, status: CheckStatus, val heardCount: Int, val allowed: Set<Int>) :`
+- L52 `class Skipped(unit: Int, word: Int, val score: Double) : Finding(unit, word, CheckStatus.UNVERIFIED)`
+- L57 `private fun add(a: Double, b: Double): Double =`
+- L64 `class Ctc(private val p: Head, private val units: IntArray)`: CTC likelihood of one unit sequence, plus exact cheap rescoring of "replace units s until e". Forward values of the unchanged prefix and backward valu…
+- L106 `private fun blankColumn(prevUnit: DoubleArray?, first: Boolean)`
+- L111 `private fun unitColumn(u: Int, blank: DoubleArray, prev: DoubleArray?, prevId: Int, first: Boolean) =`
+- L122 `fun replaced(s: Int, e: Int, w: IntArray): Double`: Log likelihood of the units with [s, e) replaced by [w].
+- L144 `object FeedbackEngine`
+- L145 `private class Alt(val s: Int, val e: Int, val w: IntArray, val cls: SiteClass)`
+- L148 `class ClassBest(…)`: The best alternative of one class at one site. [replacement] is the site's window as changed.
+- L153 `class Site(val unit: Int, val end: Int, val classes: Map<SiteClass, ClassBest>)`
+- L156 `fun foldBar(h: Head): Head`: `inter1_log_probs` with the word bar's probability folded into blank.
+- L166 `private fun window(units: IntArray, site: Int) =`
+- L169 `private fun alternatives(u: IntArray, site: Int): List<Alt>`
+- L191 `private fun clipped(x: Double, cal: Calibration) =`
+- L195 `fun evaluate(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Site>`: Every value of the calibrated check, whatever the statuses.
+- L217 `fun flagged(site: Site, cal: Calibration): List<SiteClass>`: The classes flagged at a site, in the calibration's order.
+- L223 `fun siteClass(site: Site, cal: Calibration): SiteClass?`
+- L229 `fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Finding.Sound>`
+- L246 `fun skipped(ayah: AyahUnits, final: Head, words: Collection<Int>, margin: Double`: Words in [words] whose absence explains the audio better than their presence, by more than [margin] nats. This check is ours, not the vendor's calibra…
+- L259 `fun spans(ayah: AyahUnits, timing: Head): Array<IntRange>?`: Viterbi frame spans (start, end exclusive) per unit on the timing head; null when the take is too short.
+- L291 `class MaddReading(val unit: Int, val madd: Madd, val ratio: Double, val count: Int, val flagged: Boolean)`
+- L294 `fun maddReadings(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration): List<MaddReading>`: Every long vowel's reading; empty when the take has too few short vowels to set the pace.
+- L318 `fun madd(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration): List<Finding.MaddLength> =`
 
-## `data/quranlab/PhonemeFollower.kt` (61 lines)
+## `data/quranlab/ModelManager.kt` (62 lines)
 
+Used by: EngineSettings, QuranViewModel  
+
+- L12 `sealed interface ModelState`
+- L13 `data object Unsupported : ModelState`
+- L14 `data object Absent : ModelState`
+- L15 `data object AwaitingConsent : ModelState`
+- L16 `data class Downloading(val done: Long, val total: Long) : ModelState`
+- L17 `data class Ready(val model: TajweedModel) : ModelState`
+- L18 `data class Failed(val code: String, val needs: String?) : ModelState`
+- L22 `object ModelManager`: عميل واحد لكل عملية: إنشاء ثانٍ يعطي client_exists.
+- L28 `fun client(context: Context): TajweedClient?`
+- L35 `private fun onDisk(c: TajweedClient)`
+- L38 `suspend fun prepare(context: Context, allowMetered: Boolean`: allowMetered = true فقط بعد موافقة المستخدم الصريحة.
+- L57 `suspend fun remove(context: Context)`
+
+## `data/quranlab/PhonemeFollower.kt` (64 lines)
+
+Used by: QuranLabSession  
 Tests: FeedbackEngineTest
 
 - L7 `object PhonemeFollower`: Live position from decoded tokens. It only reveals words that were heard; it never calls a word wrong. [heardWords] is the length of the unbroken run …
-- L8 `data class Position(val heard: Set<Int>, val heardWords: Int, val skippedWord: Int?)`
-- L10 `fun follow(…)`
+- L9 `data class Position(val heard: Set<Int>, val heardWords: Int, val silent: Set<Int>`: [silent]: words before the furthest heard one with none of their sounds decoded.
+- L11 `fun follow(…)`
+
+## `data/quranlab/QuranLabSession.kt` (173 lines)
+
+Used by: QuranViewModel  
+
+- L12 `class QuranLabSession(…)`
+- L24 `override fun start()`
+- L33 `override fun stop() { job?.cancel() }`
+- L35 `private suspend fun emit(u: RecognitionUpdate)`
+- L37 `private suspend fun run()`
+- L54 `private suspend fun take(…)`: One take, up to a pause at the end of an ayah. Returns the (ayah, word) the next take starts from.
+- L117 `private suspend fun publish(covered: List<Int>, upTo: Int, from: Int)`
+- L127 `private suspend fun judge(…)`
+- L159 `private fun TajweedHeads.head(name: String)`
+- L161 `private fun Finding.shifted(by: Int): Finding`
+- L167 `companion object`
+
+## `data/quranlab/ReferenceAdapter.kt` (25 lines)
+
+Used by: QuranLabSession  
+
+- L8 `class ReferenceAdapter(private val reference: TajweedReference)`
+- L10 `suspend fun basmala(): AyahUnits`: The basmala as recited before a surah: the units of 1:1, four words.
+- L12 `suspend fun units(ayah: QuranAyah): AyahUnits`
 
 # Scripts, backend, native, CI
 
@@ -1615,6 +1679,7 @@ Tests: FeedbackEngineTest
 - `.github/workflows/candidate-1.0.11-fresh.yml` (63 lines)
 - `.github/workflows/capture-reader-top.yml` (76 lines)
 - `.github/workflows/capture-tafsir-lines.yml` (87 lines)
+- `.github/workflows/quranlab-branch.yml` (43 lines)
 - `app/build.gradle.kts` (122 lines)
 - `backend/qf-sync/sync.mjs` (79 lines): Quran Foundation Content Sync -> static JSON for the app. Needs QF_CLIENT_ID and QF_CLIENT_SECRET (never printed, never . Functions: token, api
 - `backend/qf-sync/test/transform.test.mjs` (30 lines)
@@ -1646,6 +1711,7 @@ Tests: FeedbackEngineTest
 - `scripts/estimate_husary_audio_size.py` (45 lines): Estimate the total size of the current Husary ayah CDN without downloading files.. Functions: head
 - `scripts/extract_quran_image_layout.py` (90 lines): Extract page/line/word layout rows from quran.com-images SQL seed data.. Functions: insert_values, main
 - `scripts/extract_reference_timings.py` (26 lines): Extract all reciter timings from the locked quran-align release.
+- `scripts/fetch_engine_vectors.py` (17 lines): Download Quran Lab's engine vectors into a directory and verify their checksums.. Functions: get
 - `scripts/generate_quran_page_layout.py` (107 lines). Functions: payloads
 - `scripts/generate_word_reference_layout.py` (132 lines). Functions: extract_pages, is_sura_heading, is_basmala, is_footer, arabic_number, line_numbers
 - `scripts/generate_word_test_fixtures.py` (178 lines): Generate Kotlin test fixtures from the supplied Word-derived layout.. Functions: visible_tokens, find_line, word_at, first_token_containing, quran_match_text, kotlin_string, make_word, main
@@ -1656,6 +1722,7 @@ Tests: FeedbackEngineTest
 - `scripts/inspect_timing_gaps.py` (13 lines)
 - `scripts/list_missing_husary_audio.py` (21 lines): Print curl config lines for missing canonical Husary ayah files.
 - `scripts/migrate_opening_basmala_out_of_ayahs.py` (112 lines): Migrate opening basmala out of non-Fatiha/non-Tawbah first ayahs.. Functions: fail, main
+- `scripts/report_tests.py` (16 lines): Turn test results into workflow annotations.
 - `scripts/summarize_audio_audit.py` (30 lines): Print concise facts from a generated Husary boundary audit.
 - `scripts/summarize_quran_image_layout.py` (19 lines): !/usr/bin/env python3
 - `scripts/summarize_quran_png_layout.py` (19 lines): !/usr/bin/env python3
@@ -1764,5 +1831,6 @@ Tests: FeedbackEngineTest
 - `TasmeeBenchmarkTest.kt`: 2 tests
 - `TasmeeRangesTest.kt`: 5 tests
 - `WordFileUrlTest.kt`: 4 tests
-- `FeedbackEngineTest.kt`: 7 tests
-- `TrackerOnDeviceTest.kt`: 2 tests
+- `EngineVectorsTest.kt`: 1 tests
+- `FeedbackEngineTest.kt`: 12 tests
+- `TrackerOnDeviceTest.kt`: 3 tests

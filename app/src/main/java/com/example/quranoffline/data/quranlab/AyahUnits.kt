@@ -31,6 +31,17 @@ class AyahUnits(
         geminate + next.geminate.map { it + units.size },
     )
 
+    /** The units from [word] on; that word becomes word 0. */
+    fun fromWord(word: Int): AyahUnits {
+        val at = wordOf.indexOfFirst { it >= word }.coerceAtLeast(0)
+        return AyahUnits(
+            units.copyOfRange(at, units.size),
+            IntArray(units.size - at) { wordOf[at + it] - word },
+            madd.filterKeys { it >= at }.mapKeys { it.key - at },
+            geminate.filter { it >= at }.map { it - at }.toSet(),
+        )
+    }
+
     companion object {
         /**
          * [ref] is `reference.units()` (word bars included). Quran Lab spells opening letters as several words,

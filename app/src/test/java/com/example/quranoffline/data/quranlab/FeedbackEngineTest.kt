@@ -65,6 +65,36 @@ class FeedbackEngineTest {
         assertEquals(listOf(1), FeedbackEngine.skipped(a, h, listOf(0, 1, 2)).map { it.word })
     }
 
+    private val three = AyahUnits.from(intArrayOf(3, 31, 6, 33, 1, 24, 31, 25, 32, 1, 27, 31, 28, 31), appWordCount = 3)
+
+    private fun judge(said: IntArray, startWord: Int = 0): TakeJudge.AyahVerdict {
+        val p = PhonemeFollower.follow(three, said, true, fromWord = startWord)
+        val h = spoken(said)
+        return TakeJudge.judge(listOf(three), p.heard, p.silent, startWord, h, h, cal)!!.single()
+    }
+
+    @Test fun aCorrectTakePasses() {
+        val v = judge(three.units)
+        assertEquals(listOf(0, 1, 2), v.accepted)
+        assertTrue(v.findings.isEmpty())
+    }
+
+    @Test fun aWrongVowelStopsAtItsWord() {
+        val v = judge(intArrayOf(3, 31, 6, 33, 24, 31, 25, 31, 27, 31, 28, 31))
+        assertEquals(listOf(0), v.accepted)
+        assertEquals(1, v.findings.first().word)
+    }
+
+    @Test fun aSkippedWordIsReported() {
+        val v = judge(intArrayOf(3, 31, 6, 33, 27, 31, 28, 31))
+        assertTrue(v.findings.first() is Finding.Skipped)
+        assertEquals(1, v.findings.first().word)
+    }
+
+    @Test fun aTakeResumedMidAyahIsJudged() {
+        assertTrue(judge(intArrayOf(24, 31, 25, 32, 27, 31, 28, 31), startWord = 1).findings.isEmpty())
+    }
+
     @Test fun openingLettersMergeIntoOneAppWord() {
         val a = AyahUnits.from(intArrayOf(2, 1, 3, 1, 4, 1, 5), appWordCount = 2)
         assertEquals(listOf(0, 0, 0, 1), a.wordOf.toList())

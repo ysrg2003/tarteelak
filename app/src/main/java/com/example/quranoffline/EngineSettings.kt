@@ -41,6 +41,13 @@ fun EngineCard(settings: CorrectionSettings, onUpdate: ((CorrectionSettings) -> 
                     Text(label)
                 }
             }
+            if (engine == RecitationEngine.QURANLAB_ON_DEVICE) Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(
+                    checked = settings.onDeviceCorrection,
+                    onCheckedChange = { on -> onUpdate { it.copy(onDeviceCorrection = on) } },
+                )
+                Text("تصحيح الأخطاء (تجريبي: قد يخطئ ولا يغني عن معلّم)")
+            }
             if (engine == RecitationEngine.QURANLAB_ON_DEVICE) when (val s = model) {
                 is ModelState.Ready -> {
                     OutlinedButton(onClick = onDelete) { Text("حذف النموذج") }

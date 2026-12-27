@@ -14,7 +14,7 @@ class QuranLabSession(
     private val ayahs: List<QuranAyah>,
     private val startAyah: () -> Int,
     private val startWord: () -> Int,
-    private val experimental: () -> Boolean,
+    private val correct: () -> Boolean,
     private val onUpdate: (RecognitionUpdate) -> Unit,
 ) : SpeechEngine {
     // One thread at a time, so the collectors and the push loop can share plain variables.
@@ -50,15 +50,18 @@ class QuranLabSession(
         } finally { mic.cancel() }
     }
 
-    /** One take, up to the first pause. Returns the (ayah, word) the next take starts from. */
+    /** One take, up to a pause at the end of an ayah. Returns the (ayah, word) the next take starts from. */
     private suspend fun take(
         reference: ReferenceAdapter, audio: Channel<FloatArray>, first: Int, firstWord: Int,
     ): Pair<Int, Int> = coroutineScope {
         val session = model.session(
-            TajweedSessionOptions(context = "c16_l64", sampleRate = Microphone.sampleRate),
+            TajweedSessionOptions(context = CONTEXT, sampleRate = Microphone.sampleRate, heads = HEADS),
         )
         val covered = mutableListOf(first)
-        var expected = reference.units(ayahs[first])
+        val parts = mutableListOf(reference.units(ayahs[first]))
+        var expected = parts.first()
+        var position = PhonemeFollower.Position(emptySet(), firstWord)
+        var tokens = IntArray(0)
         var reported = firstWord
         var silence = false
 
@@ -68,33 +71,37 @@ class QuranLabSession(
         val chunks = launch {
             session.chunks.collect { chunk ->
                 val d = chunk.decoded
-                val tokens = d.tokens.take(d.settled).map { it.id }.toIntArray()
-                val position = PhonemeFollower.follow(expected, tokens, d.isFinal, fromWord = firstWord)
+                tokens = d.tokens.take(if (d.isFinal) d.tokens.size else d.settled).map { it.id }.toIntArray()
+                position = PhonemeFollower.follow(expected, tokens, d.isFinal, fromWord = firstWord)
                 if (position.heardWords > reported) {
                     publish(covered, position.heardWords, reported)
                     reported = position.heardWords
                 }
-                // وصل القارئ للآية التالية دون وقف
+                // The reciter reached the end of this ayah without stopping: follow into the next one too.
                 val next = covered.last() + 1
-                if (position.heardWords >= expected.wordCount - 1 && next in ayahs.indices && covered.size < 3) {
-                    expected += reference.units(ayahs[next])
+                val furthest = position.heard.maxOrNull() ?: -1
+                if (furthest >= expected.wordCount - 2 && next in ayahs.indices && covered.size < 2) {
+                    val part = reference.units(ayahs[next])
+                    parts += part
                     covered += next
+                    expected += part
                 }
             }
         }
         try {
-            var spoke = false
+            var atLastPause = -1
             for (samples in audio) {
                 session.push(samples)
-                if (reported > firstWord) spoke = true
-                if (silence && spoke) break
+                if (!silence) continue
                 silence = false
+                val furthest = position.heard.maxOrNull() ?: continue
+                // End at the end of an ayah, or at a second pause with no progress (its last words were not matched).
+                if (TakeJudge.reached(parts, position.heard) > 0 || furthest == atLastPause) break
+                atLastPause = furthest
             }
             val heads = session.finish()
             chunks.join()
-            // Only an ayah recited from its first word in this take is judged.
-            if (JUDGE_ENABLED && firstWord == 0) judge(heads, covered, reference, reported)
-            // الآية التالية هي أول آية لم تُسمع كل كلماتها
+            judge(heads, reference, covered, parts, position, tokens, firstWord)
             var words = reported
             var next = first
             while (next in ayahs.indices && words >= ayahs[next].words.size) {
@@ -117,29 +124,35 @@ class QuranLabSession(
         }
     }
 
-    private suspend fun judge(heads: TajweedHeads, covered: List<Int>, reference: ReferenceAdapter, heard: Int) {
+    private suspend fun judge(
+        heads: TajweedHeads, reference: ReferenceAdapter, covered: List<Int>, parts: List<AyahUnits>,
+        position: PhonemeFollower.Position, tokens: IntArray, firstWord: Int,
+    ) {
+        if (!correct()) return
         val json = model.calibration?.json ?: return
-        val cal = CalibrationJson.parse(json, "c16_l64") ?: return
+        // Checks the vendor has not validated yet only show because the learner left this setting on.
+        val optIn = SiteClass.entries.map { it.key }.toSet()
+        val cal = CalibrationJson.parse(json, CONTEXT, "strict", optIn) ?: return
         val final = heads.head("log_probs") ?: return
         val inter = heads.head("inter1_log_probs") ?: return
-        val timing = heads.head("timing_log_probs") ?: return
-        val parts = covered.map { reference.units(ayahs[it]) }
-        // لا نحكم إلا على آية سُمعت كاملة
-        val complete = covered.indices.takeWhile { i -> parts.take(i + 1).sumOf { it.wordCount } <= heard }
-        if (complete.isEmpty()) return
-        val all = complete.map { parts[it] }.reduce(AyahUnits::plus)
-        val found = ArrayList<Finding>()
-        found += FeedbackEngine.sounds(all, final, inter, cal)
-        FeedbackEngine.spans(all, timing)?.let { found += FeedbackEngine.madd(all, it, cal) }
-        var offset = 0
-        for (i in complete) {
-            val size = parts[i].wordCount
-            val mine = found.filter { it.word in offset until offset + size }
-                // كلمتا الوصل بين آيتين: لا حكم عليهما
-                .filterNot { i > complete.first() && it.word == offset }
-                .filterNot { i < complete.last() && it.word == offset + size - 1 }
-            if (mine.isNotEmpty()) emit(RecognitionUpdate.Findings(covered[i], mine.map { it.shifted(offset) }))
-            offset += size
+
+        val ayah = ayahs[covered.first()]
+        val basmala = if (ayah.ayah == 1 && ayah.surah != 1 && ayah.surah != 9) {
+            reference.basmala().takeIf { PhonemeFollower.follow(it, tokens, true).heardWords >= 3 }
+        } else null
+        val verdicts = TakeJudge.judge(parts, position.heard, position.silent, firstWord, final, inter, cal, basmala)
+        if (verdicts == null) {
+            emit(RecognitionUpdate.Unjudged(covered.first()))
+            return
+        }
+        for (v in verdicts) {
+            val index = covered[v.part]
+            // Words with no finding pass, even where the live text missed them: the calibrated check decides.
+            if (v.accepted.isNotEmpty()) emit(RecognitionUpdate.Heard(index, v.accepted))
+            if (v.findings.isNotEmpty()) {
+                emit(RecognitionUpdate.Findings(index, v.findings))
+                return // the barrier: nothing after the first mistake is passed
+            }
         }
     }
 
@@ -152,8 +165,8 @@ class QuranLabSession(
     }
 
     companion object {
-        /** Keep false until the engine passes Quran Lab's engine vectors (implementation guide, step 11). */
-        const val JUDGE_ENABLED = false
+        private const val CONTEXT = "c16_l64"
+        private val HEADS = listOf("log_probs", "inter1_log_probs")
         private val gate = Mutex()
     }
 }

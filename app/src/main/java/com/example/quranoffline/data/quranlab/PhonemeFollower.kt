@@ -5,7 +5,8 @@ package com.example.quranoffline.data.quranlab
  * [heardWords] is the length of the unbroken run of heard words; [skippedWord] is a candidate only.
  */
 object PhonemeFollower {
-    data class Position(val heard: Set<Int>, val heardWords: Int, val skippedWord: Int?)
+    /** [silent]: words before the furthest heard one with none of their sounds decoded. */
+    data class Position(val heard: Set<Int>, val heardWords: Int, val silent: Set<Int> = emptySet())
 
     fun follow(
         expected: AyahUnits, decoded: IntArray, takeIsOver: Boolean, threshold: Double = 0.7, fromWord: Int = 0,
@@ -14,27 +15,29 @@ object PhonemeFollower {
         val want = expected.units
         val n = got.size
         val m = want.size
-        if (n == 0 || m == 0) return Position(emptySet(), fromWord, null)
+        if (n == 0 || m == 0) return Position(emptySet(), fromWord)
+        // A substitution costs as much as a deletion plus an insertion, so matching sounds wins over position.
         // Edit distance; all of `got` is consumed, `want` may end anywhere, and may start late when resuming mid-ayah.
         val d = Array(n + 1) { IntArray(m + 1) }
         for (i in 0..n) d[i][0] = i
         for (j in 0..m) d[0][j] = if (fromWord > 0) 0 else j
         for (i in 1..n) for (j in 1..m) {
             d[i][j] = minOf(
-                d[i - 1][j - 1] + if (got[i - 1] == want[j - 1]) 0 else 1,
+                d[i - 1][j - 1] + if (got[i - 1] == want[j - 1]) 0 else 2,
                 d[i - 1][j] + 1,
                 d[i][j - 1] + 1,
             )
         }
         var end = 0
-        for (j in 1..m) if (d[n][j] < d[n][end]) end = j
+        // Equal costs take the furthest end: a skipped word must not hide the words recited after it.
+        for (j in 1..m) if (d[n][j] <= d[n][end]) end = j
         val hit = BooleanArray(m)
         var i = n
         var j = end
         while (i > 0 && j > 0) {
             val same = got[i - 1] == want[j - 1]
             when {
-                d[i][j] == d[i - 1][j - 1] + (if (same) 0 else 1) -> { if (same) hit[j - 1] = true; i--; j-- }
+                d[i][j] == d[i - 1][j - 1] + (if (same) 0 else 2) -> { if (same) hit[j - 1] = true; i--; j-- }
                 d[i][j] == d[i - 1][j] + 1 -> i--
                 else -> j--
             }
@@ -54,7 +57,7 @@ object PhonemeFollower {
         }.toSet()
         var run = fromWord
         while (run in heard) run++
-        val skipped = run.takeIf { it < words && hits[it] == 0 && (it + 1) in heard && (it + 2) in heard }
-        return Position(heard, run, skipped)
+        val last = heard.maxOrNull() ?: -1
+        return Position(heard, run, (0 until last).filter { hits[it] == 0 }.toSet())
     }
 }

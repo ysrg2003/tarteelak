@@ -20,5 +20,7 @@ sealed interface RecognitionUpdate {
     data class Heard(val ayahIndex: Int, val words: List<Int>) : RecognitionUpdate
     /** On-device engine: findings for an ayah after its take ended. */
     data class Findings(val ayahIndex: Int, val items: List<Finding>) : RecognitionUpdate
+    /** On-device engine: the take was too long to check. */
+    data class Unjudged(val ayahIndex: Int) : RecognitionUpdate
     data object Stopped : RecognitionUpdate
 }

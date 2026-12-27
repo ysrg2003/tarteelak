@@ -1,6 +1,5 @@
 package com.example.quranoffline.data
 
-import com.example.quranoffline.data.quranlab.CheckStatus
 import com.example.quranoffline.data.quranlab.Finding
 import com.example.quranoffline.data.quranlab.ModelManager
 import com.example.quranoffline.data.quranlab.ModelState
@@ -1030,7 +1029,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             model, state.value.allAyahs,
             startAyah = { state.value.currentAyahIndex },
             startWord = { state.value.currentWordInAyah },
-            experimental = { false },
+            correct = { state.value.correctionSettings.onDeviceCorrection },
             onUpdate = guardedUpdate,
         ) else SpeechEngineFactory.create(getApplication(), guardedUpdate)
         onlineSession?.start()
@@ -1301,14 +1300,17 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             is RecognitionUpdate.Findings -> {
                 val tracker = progressTracker ?: return
                 val ayah = state.value.allAyahs.getOrNull(update.ayahIndex) ?: return
-                // Madd lengths are shown, never auto-corrected.
-                val first = update.items.filterIsInstance<Finding.Sound>()
-                    .filter { it.status == CheckStatus.VALIDATED }.minByOrNull { it.word }
-                val correction = first?.let { tracker.applyFinding(update.ayahIndex, it.word, it.cls.key) }
-                if (correction != null) applyProgress(tracker, tracker.currentResult(correction), state.value, NO_TEXT, "")
+                val first = update.items.firstOrNull() ?: return
+                val kind = if (first is Finding.Skipped) CorrectionKind.SKIPPED_WORD else CorrectionKind.WRONG_WORD
+                val correction = tracker.applyFinding(update.ayahIndex, first.word, "", kind)
+                applyProgress(tracker, tracker.currentResult(correction), state.value, NO_TEXT, "")
+                val words = update.items.map { it.word }.distinct().mapNotNull { ayah.words.getOrNull(it)?.text }
                 state.value = state.value.copy(
-                    notice = "لوحظ ${update.items.size} موضع في الآية ${ayah.ayah}. الملاحظة الآلية قد تخطئ.",
+                    notice = "راجِع في الآية ${ayah.ayah}: ${words.joinToString("، ")}. الملاحظة الآلية تجريبية وقد تخطئ.",
                 )
+            }
+            is RecognitionUpdate.Unjudged -> {
+                state.value = state.value.copy(notice = "المقطع أطول من أن يُفحص على الجهاز؛ قف عند رؤوس الآيات.")
             }
             is RecognitionUpdate.Failed -> {
                 if (activeCorrection != null) return

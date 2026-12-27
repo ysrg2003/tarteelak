@@ -6,6 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class ReferenceAdapter(private val reference: TajweedReference) {
+    /** The basmala as recited before a surah: the units of 1:1, four words. */
+    suspend fun basmala(): AyahUnits = withContext(Dispatchers.IO) { AyahUnits.from(reference.units(1, 1), 4) }
+
     suspend fun units(ayah: QuranAyah): AyahUnits = withContext(Dispatchers.IO) {
         val madd = HashMap<Int, Madd>()
         val geminate = HashSet<Int>()

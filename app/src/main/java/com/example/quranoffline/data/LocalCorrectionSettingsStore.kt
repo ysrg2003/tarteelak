@@ -36,6 +36,7 @@ class LocalCorrectionSettingsStore(context: Context) {
         }.getOrDefault(CorrectionSettings.DEFAULTS.resumePosition),
         mushafTextScale = preferences.getFloat("mushafTextScale", CorrectionSettings.DEFAULTS.mushafTextScale),
         selectionCircleDp = preferences.getInt("actionCircleDp", CorrectionSettings.DEFAULTS.selectionCircleDp),
+        onDeviceCorrection = preferences.getBoolean("onDeviceCorrection", true),
         engine = runCatching { RecitationEngine.valueOf(preferences.getString("engine", "").orEmpty()) }
             .getOrDefault(RecitationEngine.QURANLAB_ON_DEVICE),
     ).normalized()
@@ -59,6 +60,7 @@ class LocalCorrectionSettingsStore(context: Context) {
             .putString("resumePosition", normalized.resumePosition.name)
             .putFloat("mushafTextScale", normalized.mushafTextScale)
             .putInt("actionCircleDp", normalized.selectionCircleDp)
+            .putBoolean("onDeviceCorrection", normalized.onDeviceCorrection)
             .putString("engine", normalized.engine.name)
             .apply()
     }

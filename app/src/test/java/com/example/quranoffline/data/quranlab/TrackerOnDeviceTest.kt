@@ -21,6 +21,13 @@ class TrackerOnDeviceTest {
         assertTrue(t.acceptHeard(1, 0))
     }
 
+    @Test fun findingNeverMovesTheReciterForward() {
+        val t = tracker()
+        t.applyFinding(0, 1, "")
+        assertFalse(t.acceptHeard(0, 1))
+        assertTrue(t.acceptHeard(0, 0))
+    }
+
     @Test fun findingReopensTheBarrierOnThePreviousAyah() {
         val t = tracker()
         t.acceptHeard(0, 0); t.acceptHeard(0, 1)

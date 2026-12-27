@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,7 +7,7 @@ plugins {
 }
 
 // Git-ignored local.properties first, then the environment (CI). Never written into a tracked file.
-val quranLabKey: String = java.util.Properties().apply {
+val quranLabKey: String = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }.getProperty("QURANLAB_KEY") ?: System.getenv("QURANLAB_KEY") ?: ""
 

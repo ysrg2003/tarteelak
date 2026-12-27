@@ -6,7 +6,11 @@ package com.example.quranoffline.data.quranlab
  */
 object PhonemeFollower {
     /** [silent]: words before the furthest heard one with none of their sounds decoded. */
-    data class Position(val heard: Set<Int>, val heardWords: Int, val silent: Set<Int> = emptySet())
+    data class Position(
+        val heard: Set<Int>, val heardWords: Int, val silent: Set<Int> = emptySet(),
+        /** The word the alignment has got to (-1: none), and how many expected units it covers. */
+        val reachedWord: Int = -1, val unitsReached: Int = 0,
+    )
 
     fun follow(
         expected: AyahUnits, decoded: IntArray, takeIsOver: Boolean, threshold: Double = 0.7, fromWord: Int = 0,
@@ -58,6 +62,6 @@ object PhonemeFollower {
         var run = fromWord
         while (run in heard) run++
         val last = heard.maxOrNull() ?: -1
-        return Position(heard, run, (0 until last).filter { hits[it] == 0 }.toSet())
+        return Position(heard, run, (0 until last).filter { hits[it] == 0 }.toSet(), lastWordReached, end)
     }
 }

@@ -57,7 +57,7 @@ fun EngineCard(settings: CorrectionSettings, onUpdate: ((CorrectionSettings) -> 
                 is ModelState.Downloading ->
                     LinearProgressIndicator(progress = { if (s.total > 0) s.done.toFloat() / s.total else 0f }, modifier = Modifier.fillMaxWidth())
                 ModelState.AwaitingConsent -> Button(onClick = { onDownload(true) }) { Text("تنزيل 56 MB ببيانات الهاتف") }
-                ModelState.Unsupported -> Text("غير متاح في هذه النسخة")
+                ModelState.Unsupported -> Text("لا يوجد مفتاح Quran Lab صالح في هذه النسخة (يبدأ بـ qlk_)")
                 is ModelState.Failed -> {
                     Text("تعذّر تجهيز النموذج (${s.code})")
                     Button(onClick = { onDownload(false) }) { Text("إعادة المحاولة") }

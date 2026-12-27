@@ -119,6 +119,7 @@ private data class PreparedAssets(
     val downloadedAyahs: Int,
 )
 
+private const val MAX_ON_DEVICE_CORRECTIONS = 2
 private val NO_TEXT = RecognitionUpdate.Text("", FloatArray(0), isFinal = true)
 
 class QuranViewModel(application: Application) : AndroidViewModel(application) {
@@ -291,6 +292,9 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         state.value = state.value.copy(engine = engine)
         if (engine == RecitationEngine.QURANLAB_ON_DEVICE) prepareOnDeviceModel()
     }
+
+    /** How often each (ayah, word) was corrected in this session by the on-device check. */
+    private val corrections = java.util.concurrent.ConcurrentHashMap<Pair<Int, Int>, Int>()
 
     private fun prepareOnDeviceModel() {
         viewModelScope.launch(Dispatchers.IO) { ModelManager.prepare(getApplication()) }
@@ -859,6 +863,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startListening() {
+        corrections.clear()
         lastHifzIndex = -1
         // No connection means no recognizer, not a broken session: the tasmee starts exactly as it does online, with the
         // text hidden, and simply recognises nothing. Nothing waits, nothing fails, and the page never jumps.
@@ -1030,6 +1035,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             startAyah = { state.value.currentAyahIndex },
             startWord = { state.value.currentWordInAyah },
             correct = { state.value.correctionSettings.onDeviceCorrection },
+            ignore = { ayah, word -> (corrections[ayah to word] ?: 0) >= MAX_ON_DEVICE_CORRECTIONS },
             onUpdate = guardedUpdate,
         ) else SpeechEngineFactory.create(getApplication(), guardedUpdate)
         onlineSession?.start()
@@ -1303,6 +1309,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                 val first = update.items.firstOrNull() ?: return
                 val kind = if (first is Finding.Skipped) CorrectionKind.SKIPPED_WORD else CorrectionKind.WRONG_WORD
                 val correction = tracker.applyFinding(update.ayahIndex, first.word, "", kind)
+                corrections.merge(update.ayahIndex to first.word, 1, Int::plus)
                 applyProgress(tracker, tracker.currentResult(correction), state.value, NO_TEXT, "")
                 val words = update.items.map { it.word }.distinct().mapNotNull { ayah.words.getOrNull(it)?.text }
                 state.value = state.value.copy(

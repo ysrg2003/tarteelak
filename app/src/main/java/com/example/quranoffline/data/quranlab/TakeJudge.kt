@@ -59,8 +59,8 @@ object TakeJudge {
             sounds.forEach { f ->
                 val w = f.word - shift
                 val junction = (i > 0 && w == base) || (i < complete - 1 && w == base + size - 1)
-                // A take resumed mid-ayah opens differently from the reference on its first word.
-                val resumed = start > 0 && w == start
+                // A take resumed mid-ayah opens differently from the reference on its first sound.
+                val resumed = start > 0 && w == start && f.unit == (prefix?.units?.size ?: 0)
                 // Next to a missing word the audio is matched against sounds that were never said.
                 val besideGap = w - 1 in missing || w + 1 in missing
                 if (w in range && w !in missing && !besideGap && !junction && !resumed) {

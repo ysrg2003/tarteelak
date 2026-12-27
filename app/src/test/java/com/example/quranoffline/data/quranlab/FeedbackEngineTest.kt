@@ -95,6 +95,40 @@ class FeedbackEngineTest {
         assertTrue(judge(intArrayOf(24, 31, 25, 32, 27, 31, 28, 31), startWord = 1).findings.isEmpty())
     }
 
+    private fun live(said: IntArray, paused: Boolean = false, startWord: Int = 0): List<Finding> {
+        val p = PhonemeFollower.follow(three, said, false, fromWord = startWord)
+        val h = spoken(said)
+        return LiveJudge.check(three, p, startWord, startWord, h, h, cal, paused)
+    }
+
+    @Test fun aWordIsCheckedAsSoonAsTheNextOneStarts() {
+        // Word 0 said with a wrong vowel, then the first two sounds of word 1.
+        assertEquals(0, live(intArrayOf(3, 31, 6, 31, 24, 31)).first().word)
+    }
+
+    @Test fun theWordBeingSpokenIsNotJudged() {
+        assertTrue(live(intArrayOf(3, 31, 6, 33, 24, 31)).isEmpty())
+        assertTrue(live(intArrayOf(3, 31, 6, 31)).isEmpty())
+    }
+
+    @Test fun aPauseChecksTheLastWordToo() {
+        assertEquals(0, live(intArrayOf(3, 31, 6, 31), paused = true).first().word)
+    }
+
+    @Test fun onlyRepeatedFindingsAreConfirmed() {
+        val once = live(intArrayOf(3, 31, 6, 31, 24, 31))
+        assertTrue(LiveJudge.confirmed(emptyList(), once).isEmpty())
+        assertEquals(once.size, LiveJudge.confirmed(once, once).size)
+    }
+
+    @Test fun chunkHeadsAreJoinedAndAGapStopsLiveChecks() {
+        val b = HeadBuffer()
+        b.put(0, 2, 38, FloatArray(76) { 1f }); b.put(2, 1, 38, FloatArray(38) { 2f })
+        assertEquals(3, b.head().frames)
+        b.put(5, 1, 38, FloatArray(38))
+        assertTrue(b.broken)
+    }
+
     @Test fun openingLettersMergeIntoOneAppWord() {
         val a = AyahUnits.from(intArrayOf(2, 1, 3, 1, 4, 1, 5), appWordCount = 2)
         assertEquals(listOf(0, 0, 0, 1), a.wordOf.toList())

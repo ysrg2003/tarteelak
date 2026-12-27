@@ -192,11 +192,13 @@ object FeedbackEngine {
         if (x.isNaN()) -30.0 else min(max(x, cal.clip.start), cal.clip.endInclusive)
 
     /** Every value of the calibrated check, whatever the statuses. */
-    fun evaluate(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Site> {
+    fun evaluate(
+        ayah: AyahUnits, final: Head, inter: Head, cal: Calibration, words: (Int) -> Boolean = { true },
+    ): List<Site> {
         val u = ayah.units
         val a = Ctc(final, u)
         val b = Ctc(foldBar(inter), u)
-        return u.indices.filter { u[it] in 2..29 }.map { site ->
+        return u.indices.filter { u[it] in 2..29 && words(ayah.wordOf[it]) }.map { site ->
             val end = site + window(u, site)
             val best = LinkedHashMap<SiteClass, ClassBest>()
             for (alt in alternatives(u, site)) {
@@ -226,9 +228,11 @@ object FeedbackEngine {
         return top
     }
 
-    fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration): List<Finding.Sound> {
+    fun sounds(
+        ayah: AyahUnits, final: Head, inter: Head, cal: Calibration, words: (Int) -> Boolean = { true },
+    ): List<Finding.Sound> {
         val u = ayah.units
-        return evaluate(ayah, final, inter, cal).mapNotNull { site ->
+        return evaluate(ayah, final, inter, cal, words).mapNotNull { site ->
             val cls = siteClass(site, cal) ?: return@mapNotNull null
             val best = site.classes[cls]!!
             val at = best.s.coerceAtMost(u.lastIndex)

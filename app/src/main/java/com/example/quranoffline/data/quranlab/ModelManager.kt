@@ -26,7 +26,8 @@ object ModelManager {
     val state = _state.asStateFlow()
 
     fun client(context: Context): TajweedClient? {
-        if (BuildConfig.QURANLAB_KEY.isBlank()) return null
+        // Anything else (empty or a placeholder) would make the SDK throw.
+        if (!BuildConfig.QURANLAB_KEY.startsWith("qlk_")) return null
         return client ?: synchronized(this) {
             client ?: TajweedClient(context.applicationContext, BuildConfig.QURANLAB_KEY).also { client = it }
         }
@@ -51,6 +52,11 @@ object ModelManager {
             _state.value = ModelState.Ready(model)
         } catch (e: TajweedError) {
             _state.value = ModelState.Failed(e.code, e.errorCause?.needs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A recognition problem must never take the app down: fall back to the system recognizer.
+            _state.value = ModelState.Failed(e.javaClass.simpleName, null)
         }
     }
 

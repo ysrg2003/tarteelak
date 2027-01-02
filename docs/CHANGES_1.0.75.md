@@ -42,9 +42,10 @@ Commit `52e6d1a8` (2027-01-02), versionName `1.0.75`, versionCode `115`.
 
 ## Verification status
 
-- Not rebuilt and not run in this environment: no Android SDK/Gradle/JDK toolchain is available here, so
-  1.0.75 has no new APK size/hash/permission audit. The 23,415,576 / 1,300,252,702 byte figures in the
-  older docs are last measurements before 1.0.75 and must not be quoted as 1.0.75.
+- The 1.0.75 docs-only commit was not rebuilt here; no local Android SDK/Gradle/JDK toolchain is available.
+  The follow-up fix commit *was* built in CI (run below), including the offline flavor and content assertions.
+  The 23,415,576 / 1,300,252,702 byte figures in the older docs are last measurements before 1.0.75 and must
+  not be quoted as 1.0.75 or as the fix build.
 - Unit tests were not executed here either; the counts above are `@Test` occurrences in the source, not
   a green run.
 - The engine vectors are checked by `EngineVectorsTest`/`FusionVectorsTest` when the suite runs; they are
@@ -65,7 +66,7 @@ Commit `52e6d1a8` (2027-01-02), versionName `1.0.75`, versionCode `115`.
 - Updated `ARCHITECTURE.md`, `AI_CONTEXT.md`, `README.md` and `CLAUDE.md`: the SDK/licensing and CI gaps are
   recorded as fixed, the dependency is described as common-by-design, and the stale comment is noted as fixed.
 
-Verified in CI: __CI_RUN__ (online unit/release, offline unit/debug/release, content assertions).
+Verified in CI: [CI run 53271024263](https://github.com/ysrg2003/tarteelak/actions/runs/53271024263) — all jobs green: online unit + signed release (10,627,711 bytes, SHA-256 `62846597703299114d3fd5f782d26707342a9ff353e3aa5bb07baaf41de989f3`), offline unit + debug/release, and the content checks (offline debug APK 30,976,627 bytes, SHA-256 `81ddecc220d04eda8b59f07f57acc64469ebf03839d37a768d222ae697e80db0`, no audio, `NPL-1.3.txt`/`CREDITS.md` present).
 
 ## Note on the common dependency (architecture, not a defect)
 

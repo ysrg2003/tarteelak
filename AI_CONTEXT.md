@@ -198,8 +198,8 @@ git diff --check
 | مثبت | source compile/unit tests Offline | نجح في جولة 1.0.75 السابقة؛ لم يُعيد تشغيله هنا |
 | مثبت | كود Quran Lab وواجهته ومساراته (Heard/Mismatch/Findings) | اختبارات `data/quranlab/*` + `BoundaryFlowTest`/`CorrectionAudioTest` (JVM) |
 | مثبت | متجهات المحرّك (نموذجان) | `EngineVectorsTest` و`FusionVectorsTest`؛ ملفات `engine-vectors/` بSHA256 مُدقَّق |
-| مثبت في CI | فلب `offline`: وحدات + APK debug/release، وتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | `.github/workflows/build.yml` job `offline-apk` — __CI_RUN__ |
-| مثبت (كود) | ربط تحديثات المحرّك في `QuranViewModel` | التعليق القديم صُحّح؛ الـ handlers تُستدعى فعلاً (1329-1408) — __CI_RUN__ |
+| مثبت في CI | فلب `offline`: وحدات + APK debug/release، وتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | `.github/workflows/build.yml` job `offline-apk` — https://github.com/ysrg2003/tarteelak/actions/runs/53271024263 (all jobs green; offline debug APK 30,976,627 bytes / SHA-256 `81ddecc220d04eda8b59f07f57acc64469ebf03839d37a768d222ae697e80db0`; online release 10,627,711 bytes / SHA-256 `62846597703299114d3fd5f782d26707342a9ff353e3aa5bb07baaf41de989f3`) |
+| مثبت (كود) | ربط تحديثات المحرّك في `QuranViewModel` | التعليق القديم صُحّح؛ الـ handlers تُستدعى فعلاً (1329-1408) — https://github.com/ysrg2003/tarteelak/actions/runs/53271024263 (all jobs green; offline debug APK 30,976,627 bytes / SHA-256 `81ddecc220d04eda8b59f07f57acc64469ebf03839d37a768d222ae697e80db0`; online release 10,627,711 bytes / SHA-256 `62846597703299114d3fd5f782d26707342a9ff353e3aa5bb07baaf41de989f3`) |
 | غير مُفعَّل | ظهور الحكم المحكَّم/تصحيحه | `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك) — الكود يُنفّذ والعرض معطّل |
 | مثبت | 6236 audio containers present/probed | `HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.*` |
 | مثبت | full-file reader starts at zero in source | `QuranViewModel` و`TimingWordMapperTest` |

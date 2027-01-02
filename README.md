@@ -207,7 +207,7 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 | ADB/اختبار ميكروفون/MediaPlayer حي | مؤجل؛ لا يُدّعى نجاحه |
 | SpeechRecognizer في Offline مع الشبكة متاحة | مؤجل؛ لا يوجد هاتف في هذه الجولة |
 | final APK hashes/size/permissions (قِياس قبل 1.0.75) | مثبت سابقاً؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md`. لم يُعِد بناء 1.0.75 في هذه الجولة، فلا أرقام جديدة |
-| CI يبني ويشغّل `offline` (وحدات + debug/release) ويتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | job `offline-apk` في `.github/workflows/build.yml` — __CI_RUN__ |
+| CI يبني ويشغّل `offline` (وحدات + debug/release) ويتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | job `offline-apk` في `.github/workflows/build.yml` — [CI run 53271024263](https://github.com/ysrg2003/tarteelak/actions/runs/53271024263) (all jobs green; offline debug APK 30,976,627 bytes / SHA-256 `81ddecc220d04eda8b59f07f57acc64469ebf03839d37a768d222ae697e80db0`) |
 | رخصة Quran Lab SDK (NPL-1.3) مضمّنة ومُعلنة في CREDITS/NOTICE/THIRD_PARTY_FILES | ملفات `NPL-1.3.txt` + الأقسام أعلاه |
 | كود Quran Lab + اختباراته (JVM) | مُضاف في 1.0.75 (`52e6d1a8`)؛ `data/quranlab/*` و`BoundaryFlowTest`/… — لم يُبنَ/لم يُشغّل هنا |
 | GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`. هذه الحالة تاريخية؛ حالة التراخيص الحالية في `CREDITS.md` |

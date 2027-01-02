@@ -17,6 +17,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The setup screen's entrance animation ends at about 1.45 s; the line-fit pass starts after it so the motion stays smooth. */
 private const val SETUP_ANIMATION_MS = 1_600L
@@ -126,9 +128,6 @@ private data class PreparedAssets(
     val totalAyahs: Int,
     val downloadedAyahs: Int,
 )
-
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 
 class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val assetManager = RemoteAssetManager(application)

@@ -482,6 +482,24 @@ class QuranLabSession(
         }
     }
 
+    /** Reveals the words heard in this ayah. Positions only, never text. */
+    private suspend fun publish(
+        ayahIndex: Int,
+        from: Int,
+        heard: Set<Int>,
+        startWord: Int,
+        opening: Boolean,
+        ownWords: Int,
+        takeId: Long,
+    ) {
+        // Nothing outside this ayah is ever published, whatever the alignment reaches. The lookahead still runs, but
+        // only so a crossing can be detected and the boundary cut exactly: its words are never marked here or anywhere
+        // else, and the next ayah is entered only when the tracker itself finishes this one.
+        val words = heard.filter { it in 0 until ownWords && it >= from }.sorted().map { it + startWord }
+        if (words.isEmpty()) return
+        emit(RecognitionUpdate.Heard(ayahIndex, words, opening = opening, takeId = takeId))
+    }
+
     /**
      * The calibrated check, over the take that just ended. Only complete ayat are judged, and the joining words between
      * two ayat are left alone: the vendor describes per-ayah use, and the concatenation is our extension.

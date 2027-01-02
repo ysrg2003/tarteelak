@@ -78,7 +78,7 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 
 ### 5.3 محرّك Quran Lab على الجهاز (مُنفَّذ، واختياري)
 
-ليس مقترحاً: الكود موجود في `data/quranlab/` ويُستدعى من `QuranViewModel`، ومفتاحه في `BuildConfig.QURANLAB_KEY` (موجود في فلب `online`، وفارغ في فلب `offline` بحكم `QuranLabKey`). الاختيار في الإعدادات → «محرّك التسميع»، والافتراضي `SYSTEM_SPEECH` حتى تنجح بوابات المواصفة §12 (المواصفة اقترحت على الجهاز كافتراضي، ولم يُقلّب ذلك).
+ليس مقترحاً: الكود موجود في `data/quranlab/` ويُستدعى من `QuranViewModel`، ومفتاحه يُقرأ عبر `QuranLabKey.value`: في فلب `online` من `BuildConfig.QURANLAB_KEY`، وفي فلب `offline` نص فارغ. الاختيار في الإعدادات ← «محرّك التسميع»، والافتراضي `SYSTEM_SPEECH`؛ المواصفة اقترحت جعل «على الجهاز» الافتراضي بعد بوابات §12، لكن هذا القلب لم يُصنع.
 
 | الملف | دوره |
 |---|---|

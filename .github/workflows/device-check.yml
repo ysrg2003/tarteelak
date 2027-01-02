@@ -1,0 +1,53 @@
+name: device-check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/src/offline/**"
+      - "app/src/main/java/**/quranlab/**"
+      - "app/build.gradle.kts"
+      - ".github/workflows/device-check.yml"
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "platforms;android-34" "build-tools;34.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+      - name: Build offline debug
+        env:
+          QURANLAB_KEY: ${{ secrets.QURANLAB_KEY }}
+        run: |
+          gradle -q --no-daemon -Pkotlin.compiler.execution.strategy=in-process \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" \
+            :app:assembleOfflineDebug
+      - name: Run sample clip on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/offline/debug/app-offline-debug.apk
+            adb shell am start -n com.tarteelak.offline.debug/.MainActivity --ez quranlab_sample true
+            sleep 45
+            adb logcat -d | grep -A120 -i "QuranLab" > quranlab.log || true
+            cat quranlab.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quranlab-device-log
+          path: quranlab.log

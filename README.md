@@ -4,7 +4,7 @@
 
 ## ما هذا المشروع؟
 
-هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد في Gradle نكهتان، `online` و`offline`، وكلتاهما تستخدم Android `SpeechRecognizer` للتسميع الصوتي. المنشور هو `online` (الإصدار 1.0.12، 5.51 ميجابايت، بلا صوت مضمَّن). أما `offline` فلم يبق لها في المستودع إلا الاسم: مجلد أصولها `app/src/offline/assets/quran/audio/` يحمل ملفَي manifest فقط، ولا توجد ملفات صوت في المستودع، فكل ما تحت هذا العنوان عن بناء Offline تاريخي.
+هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد في Gradle نكهتان، `online` و`offline`، وكلتاهما تستخدم Android `SpeechRecognizer` افتراضياً للتسميع الصوتي، مع محرّك Quran Lab على الجهاز اختيارياً في `online` (بلا إنترنت بعد تنزيل النموذج مرة واحدة). المنشور هو `online` (الإصدار 1.0.75 / versionCode 115، بلا صوت مضمَّن؛ حزمة البناء المنشور `com.tarteelak`). أما `offline` فلم يبق لها في المستودع إلا الاسم: مجلد أصولها `app/src/offline/assets/quran/audio/` يحمل ملفَي manifest فقط، ولا توجد ملفات صوت في المستودع، فكل ما تحت هذا العنوان عن بناء Offline تاريخي.
 
 > **مهم:** التطبيق مجاني، ولا يُباع، وبلا إعلانات. بيان التراخيص الكامل لما هو مضمَّن وما يُطلب من الشبكة في [`app/src/main/assets/third_party_licenses/CREDITS.md`](app/src/main/assets/third_party_licenses/CREDITS.md)، ونسخة عامة منه: https://tarteelak-site.vercel.app/licences.html . لا تُضمَّن أي بيانات توقيت من QUL أو Tarteel. ولا توجد موافقة مكتوبة من مجمع الملك فهد لخط KFGQPC أو لنص المصحف: يُعتمد على نص الرخصة داخل ملف الخط، وعلى أن التطبيق مجاني ولا يُباع.
 
@@ -16,8 +16,8 @@
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): طبقات التطبيق والعلاقات بينها ودورة التسميع.
 - [docs/CODE_REFERENCE.md](docs/CODE_REFERENCE.md): فهرس كل صنف ودالة ورقم سطرها.
-- [docs/OFFLINE_QURANLAB_IMPLEMENTATION.md](docs/OFFLINE_QURANLAB_IMPLEMENTATION.md): دليل التنفيذ خطوة بخطوة.
-- [docs/OFFLINE_QURANLAB_SPEC.md](docs/OFFLINE_QURANLAB_SPEC.md): **مقترح لم يُنفَّذ بعد** لمحرّك تسميع على الجهاز (Quran Lab) يكون هو الافتراضي.
+- [docs/OFFLINE_QURANLAB_IMPLEMENTATION.md](docs/OFFLINE_QURANLAB_IMPLEMENTATION.md): دليل التنفيذ خطوة بخطوة — والكود المنفَّذ يتبع خطواته.
+- [docs/OFFLINE_QURANLAB_SPEC.md](docs/OFFLINE_QURANLAB_SPEC.md): مواصفة المحرّك على الجهاز؛ الافتراضي المقترح فيها (على الجهاز) **لم يُقلَّب**، والافتراضي الفعلي نظامي.
 
 ## ماذا ستحقق في أول تشغيل؟
 
@@ -47,6 +47,8 @@
 | `app/src/offline/assets/quran/audio/` | ملفا manifest فقط (`husary_manifest.json` و`husary_aac_manifest.json`)؛ لا ملفات صوت في المستودع |
 | `scripts/` | توليد/تحقق Word وtiming وaudio manifests والتدقيق |
 | `docs/` | provenance، حقوق، التقارير، matrix، release notes |
+| `app/src/main/java/.../data/quranlab/` | محرّك Quran Lab على الجهاز (ModelManager، Session، TakeWindow، FeedbackEngine، PhonemeFollower) |
+| `CLAUDE.md` / `AI_CONTEXT.md` | سياق الـagent و`/init` |
 | `AI_CONTEXT.md` | السياق الهندسي الكامل للـagent/maintainer |
 
 ## البناء
@@ -84,6 +86,18 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 
 إذا ظهر `SDK location not found`، تحقق من `ANDROID_SDK_ROOT` ووجود `platforms/android-35`. إذا ظهر خطأ `javac`، استخدم JDK كاملاً لا JRE. إذا ظهر نقص M4A في Offline، شغّل validators قبل إعادة البناء ولا تنشئ ملفات placeholder.
 
+## Quran Lab: التسميع على الجهاز
+
+Quran Lab محرّك تسميع على الجهاز (SDK `ai.quranlab:tajweedformer:4.1.2`) يُستدعى اختيارياً من إعدادات التطبيق (§3 «محرّك التسميع»). الافتراضي ما زال التعرف الصوتي للنظام، ولا يمكن استخدامه في فلب `offline` (لا مفتاح فيه).
+
+- **التحميل:** نموذج يُنزَّل مرة واحدة (حوالي 56 ميجابايت) مع موافقة صريحة؛ على بيانات هاتف يطلب التطبيق موافقة قبل البدء. بعد نجاحه يعمل التسميع بلا إنترنت.
+- **الاحتياط:** إذا لم يُنزَّل النموذج أو فشل أو كان الجهاز غير مدعوم، يعود التطبيق تلقائياً إلى `SpeechRecognizer` ويبقى التسميع عملياً. لا تُترك الصفحة ولا الجلسة بلا مدخّل.
+- **ما يفعله:** يحوّل الصوت إلى مواضع كلمات (لا نص مستحدث)، ويعيد المحاذاة عند الحدود والسحب الصوتي، ويقارن بالآية المتوقعة عبر متجهات مُدقَّقة. يدمج بيانات التجويد/المدود من المرجع (madd، التضعيف، القلقه) في المحرّك.
+- **ما لا يظهره هذا البناء:** طبقة الحكم المحكَّم مُغذّاة ولكنها معطّلة عن العرض والتصحيح عبر `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك). لذلك يظل ما يراه المستخدم هو الكلمات التي سمعها التطبيق فقط، بلا تلوين أو تصحيح آلي من المحرّك. المحرّك واختباراته وتنفيذه موجودان؛ إعادة التفعيل بcommit منفصل مع اختبارات جهاز.
+- **وضع تجريبي:** «تنبيه فوري» (حكم بعد كل كلمة) موجود لكنه يُترك مغلقاً لأنه ينتج إنذارات كاذبة على التلاوة الصحيحة.
+
+التنفيذ والخطوات: [docs/OFFLINE_QURANLAB_IMPLEMENTATION.md](docs/OFFLINE_QURANLAB_IMPLEMENTATION.md) والمواصفة: [docs/OFFLINE_QURANLAB_SPEC.md](docs/OFFLINE_QURANLAB_SPEC.md). حالة الكود والاختبارات: `AI_CONTEXT.md` §5.3.
+
 ## السلوك المهم في التسميع
 
 `RecognitionUpdate.value` هو النص التراكمي الخام القادم من Android SpeechRecognizer، و`providerText` أحدث candidate خام للعرض؛ لا يُستبدل observed بنص Word قبل الحكم. في وضع الكتابة (كود فقط، بلا شاشة في البناء الحالي) يصنع التطبيق نتيجة نهائية من النص الذي أدخله المستخدم ويمررها إلى نفس مسار المقارنة مع تفعيل قبول الرسم القرآني المطبّع، ولذلك تكون `الرحمن` و`الرحمان` صحيحتين للكلمة `ٱلرَّحۡمَٰنِ`. في وضع الصوت يبقى observed الخام مقابل مرجع النطق الصارم. المطابقة موضعية: إذا حُذفت كلمة وسطية، تكون الكلمة المفقودة `MISSING` وتبقى الكلمات التالية `UNCERTAIN` حتى التصحيح، ولا تنتقل الجلسة إلى آية لاحقة قبل إزالة barrier. الأخطاء تحفظ محلياً في `LocalRecitationErrorStore`.
@@ -91,6 +105,10 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 البسملة الافتتاحية مستقلة في جميع السور التي تحتاجها، ولا تُضاف إلى `allAyahs`. الفاتحة لها صفها القرآني الخاص، والتوبة لا تُفتتح ببسملة مستقلة. ينطبق ذلك على الصوت والكتابة؛ `OpeningBasmalaProgressTrackerTest` يثبت أن `بسم الله الرحيم` لا يجعل `الرحيم` صحيحة عند حذف `الرحمان`.
 
 عند تشغيل آية كاملة يبدأ المشغل من offset صفر، لا من أول cue للتوقيت؛ هذا يمنع قص بداية الآية عندما يبدأ أول cue متأخراً. التوقيتات تأتي من مقاطع Quran Foundation للتلاوة المختارة (`WordTimingRepository`)، وتُحفظ مع الصوت المنزَّل، ولا تُضمَّن في التطبيق. تصحيح كلمة منفردة يبقى مقيداً بنافذة التوقيت وبـgap-aware padding لا يتجاوز 120ms داخل الصمت. وإذا كان cue الأول أو الأخير قصيراً جداً وتفصله فجوة كبيرة عن جاره، يستخدم `TimingWordMapper` نافذة تقديرية آمنة من حدود الجار بدلاً من تشغيل صمت أو tail قصير. مدة `MediaPlayer` الفعلية تقيد النهاية إذا اختلفت مدة الملف الصوتي قليلاً عن cue integer. هذا تحسين آلي محدود وليس إثباتاً لاستماع بشري لكل الكلمات.
+
+### ما يراه التسميع اليوم
+
+مسار `SpeechRecognizer` (الافتراضي) يقارن الكلمات وترتيبها فقط، ولا يراعي التجويد ولا المدود: مدّ أطول أو أقصر من اللازم لا يُعدّ خطأً ولا يصدر التطبيق حكماً تجويدياً. مسار Quran Lab يملك بيانات التجويد/المدود، لكن في هذا البناء طبقة العرض والتصحيح معطّلة (`FindingGate`)، فلا يظهر للمستخدم حكم تجويد حتى الآن. أي ادعاء بأن التطبيق «يصحّح التجويد» يبقى غير صحيح لهذا البناء.
 
 ### وضع التسميع بالكتابة
 
@@ -188,7 +206,8 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 | تدقيق كل containers/timing | `docs/HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.*` |
 | ADB/اختبار ميكروفون/MediaPlayer حي | مؤجل؛ لا يُدّعى نجاحه |
 | SpeechRecognizer في Offline مع الشبكة متاحة | مؤجل؛ لا يوجد هاتف في هذه الجولة |
-| final APK hashes/size/permissions للإصلاح التصحيحي | مثبت؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md` |
+| final APK hashes/size/permissions (قِياس قبل 1.0.75) | مثبت سابقاً؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md`. لم يُعِد بناء 1.0.75 في هذه الجولة، فلا أرقام جديدة |
+| كود Quran Lab + اختباراته (JVM) | مُضاف في 1.0.75 (`52e6d1a8`)؛ `data/quranlab/*` و`BoundaryFlowTest`/… — لم يُبنَ/لم يُشغّل هنا |
 | GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`. هذه الحالة تاريخية؛ حالة التراخيص الحالية في `CREDITS.md` |
 
 ## مراجع

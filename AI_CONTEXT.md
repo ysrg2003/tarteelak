@@ -1,6 +1,6 @@
 # AI_CONTEXT — Quran Memorization Online / Offline
 
-> **تحديث 2026-12-22:** أجزاء من هذا الملف تاريخية. المنشور هو `online` فقط (`com.tarteelak`)، ومجلد `offline` لا يحمل ملفات صوت، وحالة التراخيص الحالية في `CREDITS.md` لا في القسم 1. المرجع الأحدث: `docs/ARCHITECTURE.md`. محرّك Quran Lab على الجهاز مقترح فقط (`docs/OFFLINE_QURANLAB_SPEC.md`).
+> **تحديث 2027-01-02 (HEAD `52e6d1a8`، الإصدار 1.0.75 / versionCode 115):** هذا الملف محدَّث بالكامل تقريباً. المنشور هو `online` فقط (`com.tarteelak`)، ومجلد `offline` لا يحمل ملفات صوت ولا مفتاح Quran Lab. محرّك Quran Lab على الجهاز **مُنفَّذ ومُتاح اختيارياً** وليس مقترحاً: `data/quranlab/` مع `ModelManager`/`QuranLabSession`/`TakeWindow`/`FeedbackEngine`، واختبارات تتضمن متجهات المحرّك. لكن الحكم المحكَّم **مُعطَّل عن الظهور** في هذا البناء (`FindingGate.FINDINGS_TO_PAGE = false`)، والافتراضي ما زال `SYSTEM_SPEECH`. المرجع الأحدث: `docs/ARCHITECTURE.md` (لقطة على HEAD) و`docs/CODE_REFERENCE.md` (فهرس مكمّل يغطي كل ملف). لم يُعِد بناء 1.0.75 في هذه الجولة، فأرقام APK/SHA في §10 آخر قياسات قبل الإصدار وليست من 1.0.75.
 
 ## 1. الهوية والحدود
 
@@ -76,6 +76,26 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 
 `PronunciationReference.load()` يقرأ `quran/pronunciation_reference.json`، وليس Word JSON. هذا asset التفصيلي يحتوي 6236 صفاً وحقولاً مثل `spoken`, `spokenTokens`, `maddPositions`, وحقول audio-word linkage. هو expected reference مشتق build-time، وليس ناتج SpeechRecognizer. النتيجة الخام من provider تبقى في `RecognitionUpdate.Text.providerText`/`value` ولا تُستبدل بهذه الطبقة قبل الحكم.
 
+### 5.3 محرّك Quran Lab على الجهاز (مُنفَّذ، واختياري)
+
+ليس مقترحاً: الكود موجود في `data/quranlab/` ويُستدعى من `QuranViewModel`، ومفتاحه في `BuildConfig.QURANLAB_KEY` (موجود في فلب `online`، وفارغ في فلب `offline` بحكم `QuranLabKey`). الاختيار في الإعدادات → «محرّك التسميع»، والافتراضي `SYSTEM_SPEECH` حتى تنجح بوابات المواصفة §12 (المواصفة اقترحت على الجهاز كافتراضي، ولم يُقلّب ذلك).
+
+| الملف | دوره |
+|---|---|
+| `EnginePreference.kt` | يخزن الاختيار (`recitation-engine`/`engine`)، و`engineInUse(preference, modelReady)` يقرّر المحرك الفعلي per session ولا يترك التطبيق بلا مدخّل. |
+| `ModelManager.kt` | عميل SDK واحد (`ai.quranlab:tajweedformer:4.1.2`)، تحميل النموذج، منع البيانات المدفوعة بدون موافقة، `removeModels()`، وحالة `ModelState` (Absent/Downloading/AwaitingConsent/Ready/Failed/Unsupported). |
+| `QuranLabSession.kt` | `SpeechEngine`: قناة صوت غير محدودة، `PhonemeFollower`، نافذة آية واحدة عبر `TakeWindow`، و`Heard` أثناء الكلام و`Findings` نهاية المقطع و`Mismatch` عند فشل المقارنة. |
+| `TakeWindow.kt` | حدود المقطع/الآية، الصوت المحمول قبل البداية، إعادة المحاذاة عند الحدود، وحكم الكلمة المفتوحة/المفقودة. |
+| `PhonemeFollower.kt` | يحوّل رؤوس CTC/البدائل إلى مواضع كلمات فقط، بلا نص مستحدث. |
+| `FeedbackEngine.kt` + `CalibrationJson.kt` | المعايرة والمدود (`madd`) والتضعيف والقلقه والبدائل، وتُقاس بمتجهات الموزّع. |
+| `FindingPolicy.kt` / `ModelMessages.kt` | سياق التصحيح (أول ملاحظة صوتية `validated` فقط) ورسائل عربية واضحة بلا أكواد SDK. |
+| `SessionGuard.kt` | مقبض عملية واحدة للجلسة المفتوحة (النموذج يسمح بجلسة واحدة)، مع انتظار محدود ثم استلام قسري لتجنب ميكروفون ميت. |
+| `RecognitionUpdate.Heard/Findings/Mismatch` | مواضع كلمات فقط (بلا نص)، حكم نهاية المقطع، وفشل تطابق النص في أي وقت. |
+
+التدفق: `startRecognitionOrSilent()` يختار `onDeviceModel()` قبل فحص الإنترنت؛ عند الجاهزية يبني `QuranLabSession` ويبدأ، وإعادة الربط بعد تصحيح أو سحب صوتي تستخدم `resync()` أو جلسة جديدة من `startRecognitionSession()` تحت `SessionGuard`. في `QuranViewModel` يمرّ `Heard` إلى `tracker.acceptHeard(..., adoptGap, opening, takeId)` مع `acceptRewind` عند البحث العكسي، و`Mismatch` إلى `applyTextMismatch` فوراً، و`Findings` إلى `applyFinding(..., alwaysShow = true, takeId)` — لكن `FindingGate.FINDINGS_TO_PAGE = false` يمنع كل ذلك من الوصول إلى الصفحة: لا تلوين ولا تصحيح ولا إشعار، فالتطبيق يظل يلون فقط ما سمعه. المحرّك يعمل ويُختبر، وطبقة العرض أولاً في قائمة المهام.
+
+التحقق: متجهات المحرّك مُقيَّدة في `app/src/test/resources/engine-vectors/` (نموذجان: 89+109 حالة، 29 حالة live لكل نموذج) و`EngineVectorsTest`/`FusionVectorsTest`/`FeedbackEngineTest` تفحصها، و`scripts/check_quranlab_word_alignment.py` يفحص تطابق الكلمات. هذه اختبارات JVM لا تُثبت تشغيلاً على جهاز ولا تحملا نموذج SDK حقيقياً على أجهزة مختلفة. فلب `offline` بلا مفتاح ⇒ تعرف نظامي فقط. الـ`FindingGate` و`ON_DEVICE_NOTICE` و`InstantAlertPreference` (إنذار تجريبي يُترك مغلقاً في الافتراضي) كلها نقاط تُفتح بcommit منفصل مع اختبارات جهاز.
+
 ### 5.3 توقيتات وصوت الحصري
 
 لا يوجد ملف توقيت مضمَّن في APK منذ النسخة 19. توقيتات الحصري تأتي من segments الخاصة بـQuran Foundation للقراءة 6، عبر ملف المضيف `/recitation/6/<surah>.json` أولاً ثم API كاحتياطي، وهو نفس مسار بقية القراء. ملف QUL السابق (recitation 20/112) أُزيل بقرار المالك في 2026-12-05 لأنه بلا ترخيص ومقاس على ملف صوتي مختلف؛ القياسات في `docs/approved-019/APPROVED-019.md`. لا يعيد runtime تقسيم التوقيتات العادية. عند cue أول/أخير قصير جداً مع فجوة كبيرة، يستخدم `TimingWordMapper` تقديراً edge محدوداً من حدود الجار لتجنب تشغيل الصمت أو tail القصير، ولا يستخدم توقيت Alafasy بديلاً لتسجيل Husary.
@@ -127,6 +147,8 @@ app/src/offline/assets/quran/audio/husary_aac/*.m4a
 
 ## 9. Git ونقطة quran V1
 
+HEAD الحالي: `52e6d1a8` «Tarteelak 1.0.75 (versionCode 115)» (2027-01-02)؛ أضاف كود Quran Lab واختباراته و`docs/ARCHITECTURE.md`/`CODE_REFERENCE.md`/دليل التنفيذ، وحدّث `QuranViewModel`/`RecitationProgressTracker`/`ReferenceAudioPlayer`/`RecognitionUpdate`.
+
 النقطة المرجعية المحلية المطلوبة محفوظة باسم tag annotated `quran-v1` وتشير إلى commit `1c7d2dd` برسالة `quran V1 snapshot before audio boundary fixes`. المرشح السابق محفوظ باسم `quran-v1-postfix` ويشير إلى `50eb22e`، ولا يمثل العقد الحالي. الإصدار السابق لعقد الكتابة محفوظ في tag annotated `quran-v1-writing-mode`. الإصلاح الحالي محفوظ في tag annotated مستقل `quran-v1-writing-mode-fix` ويشير إلى commit `2d73c53727a44001443aa5e1deb6cb4a19c17bbc`، مع GitHub prerelease مستقل. MP3 المصدر خارج repository وM4A ignored. لا يُستبدل أي tag تاريخي.
 
 قبل أي push يجب تشغيل:
@@ -159,18 +181,24 @@ python3 scripts/audit_husary_audio_boundaries.py \
   --m4a-dir app/src/offline/assets/quran/audio/husary_aac \
   --json-output docs/HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.json \
   --markdown-output docs/HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.md
+python3 scripts/check_quranlab_word_alignment.py <quran-g2p>
 /home/ubuntu/tools/gradle-8.10.2/bin/gradle :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest --no-daemon
 git diff --check
 ```
 
-بعد البناء يجب استعمال `aapt dump permissions` و`unzip -l` للتحقق من: Online يحتوي `INTERNET` و`RECORD_AUDIO` ولا يحتوي M4A أو MP3 أو model أو Sherpa؛ Offline يحتوي `INTERNET` و`RECORD_AUDIO` ويحتوي 6236 M4A، ولا يحتوي MP3 أو model أو Sherpa أو ONNX. في هذه الجولة: Online هو 23,415,576 bytes وSHA-256 `d39c19f778ef6135591b4d3ee390e58f6b67e6137defc09466c11966181aab5e`، وOffline هو 1,300,252,702 bytes وSHA-256 `94aa4c3432a62f6191f3f5ac97637c1b12f9e0e8bdb9dd39c084e788e88df88c`. يجب حفظ SHA-256 وحجم APK بعد البناء النهائي فقط.
+الاختبارات الآن 641 `@Test` في 131 ملفاً (بما فيها متجهات Quran Lab: `EngineVectorsTest`، `FusionVectorsTest`، `FeedbackEngineTest`، `TakeWindowTest`، `TextMismatchTest`، `TrackerOnDeviceTest`). اختبار متجهات المحرّك يقرأ ملفات `engine-vectors` المُقيَّدة، لا الشبكة. `check_quranlab_word_alignment.py` يحتاج ملف quran-g2p خارجياً؛ ليس جزءاً من البناء الافتراضي.
+
+بعد البناء يجب استعمال `aapt dump permissions` و`unzip -l` للتحقق من: Online يحتوي `INTERNET` و`RECORD_AUDIO` ولا يحتوي M4A أو MP3 أو model أو Sherpa؛ Offline يحتوي `INTERNET` و`RECORD_AUDIO` ويحتوي 6236 M4A، ولا يحتوي MP3 أو model أو Sherpa أو ONNX. في هذه الجولة: Online هو 23,415,576 bytes وSHA-256 `d39c19f778ef6135591b4d3ee390e58f6b67e6137defc09466c11966181aab5e`، وOffline هو 1,300,252,702 bytes وSHA-256 `94aa4c3432a62f6191f3f5ac97637c1b12f9e0e8bdb9dd39c084e788e88df88c`. يجب حفظ SHA-256 وحجم APK بعد البناء النهائي فقط. الأرقام أعلاه من قبل 1.0.75 (الإصدار 1.0.12/العقد السابق) ولم تُعِد قياسها بعد إضافة Quran Lab؛ لا تُستخدم كحالة 1.0.75.
 
 ## 11. ما هو مثبت وما هو مؤجل
 
 | الحالة | النطاق | الدليل |
 |---|---|---|
-| مثبت | source compile/unit tests Online | `:app:testOnlineDebugUnitTest` نجح في هذه الجولة |
-| مثبت | source compile/unit tests Offline | `:app:testOfflineDebugUnitTest` نجح في هذه الجولة |
+| مثبت | source compile/unit tests Online | نجح في جولة 1.0.75 السابقة؛ لم يُعيد تشغيله في هذه الجولة (docs-only) |
+| مثبت | source compile/unit tests Offline | نجح في جولة 1.0.75 السابقة؛ لم يُعيد تشغيله هنا |
+| مثبت | كود Quran Lab وواجهته ومساراته (Heard/Mismatch/Findings) | اختبارات `data/quranlab/*` + `BoundaryFlowTest`/`CorrectionAudioTest` (JVM) |
+| مثبت | متجهات المحرّك (نموذجان) | `EngineVectorsTest` و`FusionVectorsTest`؛ ملفات `engine-vectors/` بSHA256 مُدقَّق |
+| غير مُفعَّل | ظهور الحكم المحكَّم/تصحيحه | `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك) — الكود يُنفّذ والعرض معطّل |
 | مثبت | 6236 audio containers present/probed | `HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.*` |
 | مثبت | full-file reader starts at zero in source | `QuranViewModel` و`TimingWordMapperTest` |
 | مثبت | omitted middle basmala word barrier | `OpeningBasmalaProgressTrackerTest` |
@@ -178,12 +206,14 @@ git diff --check
 | deferred | ADB/hardware Online basmala and full-ayah test | لا يوجد جهاز ظاهر في هذه الجولة |
 | deferred | Offline voice flow على هاتف متوافق مع Internet متاح لـSpeechRecognizer وتشغيل M4A محلي | لا يوجد device/provider run |
 | deferred | full linguistic listening/ASR audit of all 6236 files | metadata audit + two controlled samples فقط |
-| مثبت | final APK permissions/content/size/SHA | `docs/VERIFICATION_MATRIX.md` و`docs/RELEASE_NOTES_2026-08-27.md`؛ Online 23,415,576 bytes وOffline 1,300,252,702 bytes |
+| مثبت سابقاً (قبل 1.0.75) | final APK permissions/content/size/SHA | `docs/VERIFICATION_MATRIX.md` و`docs/RELEASE_NOTES_2026-08-27.md`؛ Online 23,415,576 bytes وOffline 1,300,252,702 bytes |
 | مثبت سابقاً | Git object audit ورفع المرشح السابق | `docs/GIT_OBJECT_AUDIT_2026-08-27.md` وGitHub Release؛ بعد commit الجديد يجب إعادة الفحص قبل push |
 
 ## 12. بروتوكول agent قبل التعديل
 
 ابدأ بقراءة هذا الملف و`README.md` و`docs/source-lock.md` و`docs/VERIFICATION_MATRIX.md`. ابحث عن الاستدعاءات والاختبارات قبل تعديل contract. لا تغيّر `line.text` أو Word canonical. لا تخلط standalone basmala مع ayah list. لا تستبدل الحصري أو QUL لتجميل نتيجة. لا تغيّر SpeechRecognizer extras/lifecycle إلا مع دليل regression معزول. كل تعديل يجب أن يضيف أو يربط اختباراً، ثم يشغل variantين، ثم يحدّث مصفوفة verified/deferred. أي ادعاء بسلامة جهاز أو صوت حي أو ADB يجب أن يستند إلى سجل فعلي لا إلى build ناجح.
+
+قبل تعديل Quran Lab: اقرأ `data/quranlab/*` و`QuranViewModel` (مسار `Heard`/`Mismatch`/`Findings`) و`FindingGate` أولاً. لا تُدخل نصاً مستحدثاً من المحرّك (يُرجع مواضع فقط)، ولا تفتح جلسة ثانية على نفس النموذج (`SessionGuard`)، ولا تُفعّل `FINDINGS_TO_PAGE` أو افتراض المحرّك كافتراضي بcommit واحد؛ كل قرار منفصل مع اختباره. أي تغيير في واجهة الإعدادات أو في سلوك الاحتياط يجب أن يُثبت أن التطبيق يبقى قابلاً للتسميع بلا نموذج وبلا إنترنت.
 
 ## المراجع
 

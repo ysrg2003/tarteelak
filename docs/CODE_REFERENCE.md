@@ -1,6 +1,6 @@
 # Code reference (generated)
 
-Every class, object and function in the tracked sources, with its line number. "Used by" and "Tests" come from matching top-level names across files, so treat them as a navigation aid, not a compiler-verified call graph.
+Every class, object and function in the tracked sources, with its line number. A supplement at the end adds the 15 main-source files the first index missed and a complete 132-file / 641-test inventory. "Used by" and "Tests" come from matching top-level names across files, so treat them as a navigation aid, not a compiler-verified call graph.
 
 ## `Appearance.kt` (274 lines)
 
@@ -1606,94 +1606,385 @@ Tests: ReferenceTimingFromSegmentsTest, SegmentExpansionTest
 - `scripts/verify_word_reference_preview.py` (44 lines): Verify that the first-render preview is an exact subset of canonical Word JSON.
 - `settings.gradle.kts` (19 lines)
 
-# Unit tests
 
-- `AmbiguityReportTest.kt`: 1 tests
-- `AppearanceTest.kt`: 6 tests
-- `AsrTranscriptAuditTest.kt`: 1 tests
-- `AudioDownloaderTest.kt`: 9 tests
-- `AyahSelectionTest.kt`: 5 tests
-- `AyahShareFormatTest.kt`: 3 tests
-- `BarsPolicyTest.kt`: 5 tests
-- `BasmalaRuleTest.kt`: 1 tests
-- `ColorSchemeTest.kt`: 5 tests
-- `ContentBackendTest.kt`: 6 tests
-- `ContentPackTest.kt`: 8 tests
-- `CorrectionSettingsTest.kt`: 4 tests
-- `DaggerAlifClassTest.kt`: 5 tests
-- `EdgeSwipeTest.kt`: 2 tests
-- `FirstOpenSetupTest.kt`: 10 tests
-- `FitFileSafetyTest.kt`: 7 tests
-- `HamzaAsAlifTest.kt`: 8 tests
-- `HifzMushafLayoutRegressionTest.kt`: 7 tests
-- `ImlaeiCorpusAuditTest.kt`: 1 tests
-- `JuzSurahsTest.kt`: 3 tests
-- `LineContainmentTest.kt`: 9 tests
-- `LineWordSpansTest.kt`: 2 tests
-- `LocalMemorizationProgressStoreTest.kt`: 5 tests
-- `LocalRecitationErrorStoreTest.kt`: 2 tests
-- `LogExportTest.kt`: 5 tests
-- `MeasuredSizesAssetTest.kt`: 2 tests
-- `MicOfflineTest.kt`: 7 tests
-- `MuqattaatTest.kt`: 13 tests
-- `NoReaderFlashTest.kt`: 3 tests
-- `NoSubcomposeInIntrinsicTest.kt`: 3 tests
-- `OpeningBasmalaProgressTrackerTest.kt`: 2 tests
-- `OpeningBasmalaTest.kt`: 6 tests
-- `OpeningPageJustifyTest.kt`: 3 tests
-- `OriginalFormsRegressionTest.kt`: 1 tests
-- `PageNavigationTest.kt`: 3 tests
-- `PrepGateTest.kt`: 5 tests
-- `PronunciationSpeechMatcherTest.kt`: 9 tests
-- `QuranLayoutTest.kt`: 2 tests
-- `QuranMetadataTest.kt`: 7 tests
-- `QuranPageLayoutTest.kt`: 1 tests
-- `QuranTextPresentationTest.kt`: 2 tests
-- `RecitationExitTest.kt`: 4 tests
-- `RecitationMatcherTest.kt`: 26 tests
-- `RecitationProgressTrackerTest.kt`: 36 tests
-- `RecitersTest.kt`: 2 tests
-- `RecognizerFormsIdentityTest.kt`: 1 tests
-- `RecognizerFormsOfflineCostTest.kt`: 1 tests
-- `RecognizerFormsTest.kt`: 6 tests
-- `RecognizerSpacedFormsTest.kt`: 2 tests
-- `RecognizerSpellingCorpusTest.kt`: 2 tests
-- `ReferenceAudioWindowTest.kt`: 3 tests
-- `ReferenceTimingFromSegmentsTest.kt`: 5 tests
-- `ReminderSoundTest.kt`: 2 tests
-- `SegmentExpansionTest.kt`: 5 tests
-- `SelectionMarksTest.kt`: 2 tests
-- `SessionSummaryTest.kt`: 1 tests
-- `ShortLineJustifyTest.kt`: 2 tests
-- `SilentAlifInsideWordTest.kt`: 5 tests
-- `StopRevealTest.kt`: 4 tests
-- `TafsirBackendFallbackTest.kt`: 3 tests
-- `TafsirDownloadTest.kt`: 9 tests
-- `TafsirRowsTest.kt`: 6 tests
-- `TimingWordMapperTest.kt`: 5 tests
-- `TrackerCorpusAuditTest.kt`: 1 tests
-- `WaqfCorpusCoverageTest.kt`: 1 tests
-- `WaqfFormsTest.kt`: 8 tests
-- `WaqfRealPathTest.kt`: 3 tests
-- `WaqfStopFormsTest.kt`: 3 tests
-- `WordDisplayRulesTest.kt`: 6 tests
-- `WordPackTest.kt`: 3 tests
-- `WordReferenceContentTest.kt`: 2 tests
-- `WordReferenceFixtures.kt`: 0 tests
-- `WordReferenceFixturesTest.kt`: 1 tests
-- `WordReferenceLayoutTest.kt`: 1 tests
-- `AyahMarkerDigitsTest.kt`: 4 tests
-- `ConjunctionDropTest.kt`: 4 tests
-- `CorrectionFlowSimTest.kt`: 1 tests
-- `KhatmaListLogicTest.kt`: 4 tests
-- `KhatmaTest.kt`: 8 tests
-- `MispronunciationBoundaryTest.kt`: 1 tests
-- `Page2PrintLinesTest.kt`: 4 tests
-- `ParsedCacheTest.kt`: 3 tests
-- `QuranComAudioTest.kt`: 3 tests
-- `QuranComLayoutBuilderTest.kt`: 5 tests
-- `QuranSearchTest.kt`: 4 tests
-- `SaveMarksTest.kt`: 5 tests
-- `TasmeeBenchmarkTest.kt`: 2 tests
-- `TasmeeRangesTest.kt`: 5 tests
-- `WordFileUrlTest.kt`: 4 tests
+# Supplement — every remaining Kotlin file (added 2027-01-02)
+
+The first index covered 76 files. This section adds the 15 main-source files it missed (both `QuranLabKey` flavors share one entry) and then a complete inventory of the 132 test files (641 `@Test` cases). Declarations are extracted from the working tree; line numbers are current at `52e6d1a8`.
+
+## `VoiceStartRestarter.kt` (27 lines)
+
+Used by: data/QuranViewModel.kt  
+Tests: VoiceStartRestarterTest.kt
+
+- L12 `class VoiceStartRestarter(`: Restarts the engine after a start-from-an-earlier-word that arrived by voice
+- L16 `private var pending = false`
+- L19 `fun onHeard(freshStart: Boolean) {`: True when the tracker says this update was an opening that moved the recitation back.
+## `AyahUnits.kt` (92 lines)
+
+Used by: data/quranlab/FeedbackEngine.kt, data/quranlab/FindingPolicy.kt, data/quranlab/PhonemeFollower.kt, data/quranlab/QuranLabSession.kt, data/quranlab/ReferenceAdapter.kt, data/quranlab/ReferenceFailure.kt, data/quranlab/TakeWindow.kt  
+Tests: BoundaryFlowTest.kt, BoundaryTakeTest.kt, CrossingHandoverTest.kt, LastWordAndRewindTest.kt, MaddElasticTest.kt, OverlapCarryTest.kt, RepeatPublishTest.kt, RestartFromTest.kt, data/quranlab/AyahUnitsFromWordTest.kt, data/quranlab/CorrectTakeAccusesNothingTest.kt, data/quranlab/CumulativeWindowMeasurement.kt, data/quranlab/EngineVectorsTest.kt, data/quranlab/FeedbackEngineTest.kt, data/quranlab/LastWordOwnTokensTest.kt, data/quranlab/MaddVerdictTest.kt, data/quranlab/ReferenceFailureTest.kt, data/quranlab/TextMismatchTest.kt, data/quranlab/WordReadoutCtcTest.kt
+
+- L4 `object Tok {`: Token ids of TajweedFormer V4 (38 tokens).
+- L5 `const val BLANK = 0`
+- L6 `const val BAR = 1`
+- L7 `fun isConsonant(t: Int) = t in 2..29`
+- L8 `fun isShortVowel(t: Int) = t in 31..33`
+- L9 `fun isLongVowel(t: Int) = t in 34..36`
+- L10 `fun isVowel(t: Int) = t in 31..36`
+- L13 `enum class MaddClass { FIXED2, MUTTASIL, FREE, LAZIM, CONSONANT_LENGTH }`
+- L15 `data class Madd(val cls: MaddClass, val counts: Set<Int>)`
+- L18 `class AyahUnits(`: One expected ayah: units without word bars, each tagged with the app's word index.
+- L24 `val wordCount: Int get() = if (wordOf.isEmpty()) 0 else wordOf.last() + 1`
+- L27 `fun unitsFor(word: Int): IntArray {`: The expected units of [word], in order: the text that word has to be heard as.
+- L38 `operator fun plus(next: AyahUnits) = AyahUnits(`: Appends [next]; its word indices continue after this one's.
+- L49 `fun fromWord(start: Int): AyahUnits {`: The units from [start] words in, renumbered, for a take that resumes inside the ayah
+## `CalibrationJson.kt` (33 lines)
+
+Used by: data/quranlab/QuranLabSession.kt  
+Tests: data/quranlab/CumulativeWindowMeasurement.kt, data/quranlab/FeedbackEngineTest.kt
+
+- L6 `object CalibrationJson {`: Reads `TajweedCalibration.json` for one context ("160ms", "320ms", "480ms") and one threshold set.
+- L7 `fun parse(json: String, context: String, set: String = "strict"): Calibration? {`
+## `EnginePreference.kt` (36 lines)
+
+Used by: data/QuranViewModel.kt  
+Tests: —
+
+- L14 `object EnginePreference {`: Which engine the learner chose
+- L15 `private const val FILE = "recitation-engine"`
+- L16 `private const val KEY = "engine"`
+- L18 `fun get(context: Context): RecitationEngine {`
+- L24 `fun set(context: Context, engine: RecitationEngine) {`
+- L34 `fun engineInUse(preference: RecitationEngine, modelReady: Boolean): RecitationEngine =`: The engine actually used for a session, from the learner's choice and the model's state
+## `FeedbackEngine.kt` (362 lines)
+
+Used by: data/RecognitionUpdate.kt, data/quranlab/CalibrationJson.kt, data/quranlab/FindingPolicy.kt, data/quranlab/QuranLabSession.kt  
+Tests: data/quranlab/CorrectTakeAccusesNothingTest.kt, data/quranlab/CumulativeWindowMeasurement.kt, data/quranlab/EngineVectorsTest.kt, data/quranlab/FeedbackEngineTest.kt, data/quranlab/FindingPolicyTest.kt, data/quranlab/FusionVectorsTest.kt, data/quranlab/WordReadoutCtcTest.kt
+
+- L11 `class Head(val frames: Int, val classes: Int, val values: FloatArray) {`: A model head over a whole take: `values[frame * classes + cls]`.
+- L13 `fun at(t: Int, c: Int): Double = values[t * classes + c].toDouble()`
+- L16 `enum class SiteClass { VOWEL_SUB, VOWEL_DEL, VOWEL_INS, SHORT_TO_LONG, LONG_TO_SHORT, CONS_SUB, CONS_DEL;`
+- L17 `val key get() = name.lowercase()`
+- L20 `enum class CheckStatus { VALIDATED, EXPERIMENTAL, UNVERIFIED, OFF;`
+- L21 `fun shown(experimentalOptIn: Boolean) = this == VALIDATED || (this != OFF && experimentalOptIn)`
+- L25 `class Calibration(`: One threshold set of one context, read from `model.calibration`
+- L40 `sealed class Finding(val unit: Int, val word: Int, val status: CheckStatus) {`
+- L41 `class Sound(unit: Int, word: Int, status: CheckStatus, val cls: SiteClass, val score: Double,`
+- L43 `class MaddLength(unit: Int, word: Int, status: CheckStatus, val heardCount: Int, val allowed: Set<Int>) :`
+- L47 `private const val NEG = Double.NEGATIVE_INFINITY`
+- L49 `private fun add(a: Double, b: Double): Double =`
+- L56 `class Ctc(private val p: Head, private val units: IntArray) {`: CTC likelihood of one unit sequence, plus exact cheap rescoring of "replace units s until e"
+- L57 `private val T = p.frames`
+- L59 `private val fu = Array(units.size) { DoubleArray(T) }`: fu[k][t]: forward in unit k's state
+- L60 `private val fb = Array(units.size + 1) { DoubleArray(T) }`
+- L62 `private val bu = Array(units.size) { DoubleArray(T) }`: bu[k][t]: log probability of frames after t, given unit k's state at t.
+- L64 `val logLikelihood: Double`
+- L98 `private fun blankColumn(prevUnit: DoubleArray?, first: Boolean) = DoubleArray(T).also { c ->`
+- L103 `private fun unitColumn(u: Int, blank: DoubleArray, prev: DoubleArray?, prevId: Int, first: Boolean) =`
+- L114 `fun replaced(s: Int, e: Int, w: IntArray): Double {`: Log likelihood of the units with [s, e) replaced by [w].
+- L136 `object FeedbackEngine {`
+- L137 `internal class Alt(val s: Int, val e: Int, val w: IntArray, val cls: SiteClass)`
+- L140 `fun foldBar(h: Head): Head {`: `inter1_log_probs` with the word bar's probability folded into blank.
+- L150 `private fun window(units: IntArray, site: Int) =`
+- L166 `internal fun alternatives(u: IntArray, site: Int): List<Alt> {`: Every single-unit alternative at one site, in the vendor's order
+- L196 `internal fun fuse(alpha: Double, clip: ClosedFloatingPointRange<Double>, llrA: Double, llrB: Double): Double {`: The fused evidence of one alternative, exactly as the vendor defines it: `a*llr_A + (1-a)*llr_B`, a value that is not a number becomes the clip's floor, and the clip is applied **after** fusing, never to each head before ("Clip after fusing, never each head before", step 7)
+- L202 `fun sounds(ayah: AyahUnits, final: Head, inter: Head, cal: Calibration, experimental: Boolean): List<Finding.Sound> {`
+- L232 `class WordScore(val word: Int, val score: Double, val cls: SiteClass?, val flagged: Boolean) {`: One word's score and whether it is flagged at a named set.
+- L242 `internal fun wordAlternatives(u: IntArray, from: Int, to: Int): List<Alt> {`: Every single edit inside one word's own units: the vendor's step 14 window
+- L275 `fun words(`: The per-word readout: each word's score is the largest fused value of any single edit inside it, and the word is flagged when that score is at least the larger of the set's tau and the calibration's floor (step 14, `score >= tau`, inclusive where the site classes use strictly greater)
+- L306 `fun spans(ayah: AyahUnits, timing: Head): Array<IntRange>? {`: Viterbi frame spans (start, end exclusive) per unit on the timing head; null when the take is too short.
+- L338 `private val MADD_SHOWN = setOf(MaddClass.MUTTASIL, MaddClass.FREE, MaddClass.LAZIM)`
+- L340 `fun madd(ayah: AyahUnits, spans: Array<IntRange>, cal: Calibration, experimental: Boolean): List<Finding.MaddLength> {`
+## `FindingPolicy.kt` (46 lines)
+
+Used by: data/QuranViewModel.kt  
+Tests: data/quranlab/FindingPolicyTest.kt
+
+- L11 `object FindingPolicy {`: What a take's findings are allowed to do
+- L18 `fun correctionTarget(items: List<Finding>): Finding.Sound? =`: The one finding worth reopening the barrier for: the earliest validated sound finding in the ayah
+- L27 `fun notice(items: List<Finding>, ayahNumber: Int): String? =`: What the learner is told when a take was judged: nothing when nothing was found, one sentence when something was
+- L32 `fun arabicDigits(n: Int): String =`: A number as this app writes numbers: Arabic-Indic digits, so a count reads inside an Arabic sentence.
+- L44 `object FindingGate {`: Whether the calibrated check's findings reach the page
+- L45 `const val FINDINGS_TO_PAGE: Boolean = false`
+## `InstantAlertPreference.kt` (26 lines)
+
+Used by: MainActivity.kt, data/QuranViewModel.kt  
+Tests: —
+
+- L15 `object InstantAlertPreference {`: "تنبيه فوري (تجريبي)": judge after every word instead of at the end of the ayah
+- L16 `private const val FILE = "recitation-engine"`
+- L17 `private const val KEY = "instant-alert"`
+- L19 `fun get(context: Context): Boolean =`
+- L22 `fun set(context: Context, on: Boolean) {`
+## `ModelManager.kt` (140 lines)
+
+Used by: MainActivity.kt, TafsirUi.kt, data/AudioDownloadManager.kt, data/AudioDownloader.kt, data/OnlineSpeechSession.kt, data/QuranMetadata.kt, data/QuranViewModel.kt, data/RecognitionUpdate.kt, data/Tafsir.kt, data/TafsirDownloadManager.kt, data/WordPack.kt, data/quranlab/QuranLabSession.kt, app/src/online/java/com/example/quranoffline/data/quranlab/QuranLabKey.kt  
+Tests: AudioDownloaderTest.kt, TafsirDownloadTest.kt, TafsirRowsTest.kt
+
+- L15 `sealed interface ModelState {`: What the on-device model is doing right now
+- L16 `data object Unsupported : ModelState`
+- L17 `data object Absent : ModelState`
+- L18 `data object AwaitingConsent : ModelState`
+- L19 `data class Downloading(val done: Long, val total: Long) : ModelState`
+- L20 `data class Ready(val model: TajweedModel) : ModelState`
+- L21 `data class Failed(val code: String, val needs: String?) : ModelState`
+- L38 `object ModelManager {`: The one client and the one model, process-wide
+- L39 `private var client: TajweedClient? = null`
+- L40 `private val lock = Mutex()`
+- L41 `private val _state = MutableStateFlow<ModelState>(ModelState.Absent)`
+- L42 `val state = _state.asStateFlow()`
+- L45 `fun client(context: Context): TajweedClient? {`: The client, or null when this build carries no key: then the on-device option is hidden and nothing changes.
+- L61 `private fun onDisk(c: TajweedClient) = (c.storage["models"] as? List<*>)?.isNotEmpty() == true`
+- L67 `suspend fun prepare(context: Context, allowMetered: Boolean = false) = lock.withLock {`: Prepare the model
+- L117 `suspend fun remove(context: Context) = lock.withLock {`: Forget the model and fall back to the system engine: the app stays usable with nothing downloaded.
+- L123 `fun readyModel(): TajweedModel? = (_state.value as? ModelState.Ready)?.model`: The ready model, or null: the caller then uses the system engine.
+- L125 `private fun rememberBytes(context: Context, bytes: Long) {`
+- L137 `fun installedBytes(context: Context): Long =`: The size the SDK itself reported for the completed download, in bytes, or 0 when it has never completed here
+## `ModelMessages.kt` (37 lines)
+
+Used by: MainActivity.kt  
+Tests: data/quranlab/ModelMessagesTest.kt
+
+- L11 `object ModelMessages {`: What a learner reads about the model, in Arabic only
+- L14 `fun failureLine(code: String?, needs: String?): String {`: The failure line for a state
+- L35 `fun megabytes(bytes: Long): String =`: A byte count as megabytes, one decimal, Arabic-Indic digits and the Arabic decimal separator: the measured number as it should read to this app's reader, not a Latin figure in the middle of an Arabic sentence.
+## `PhonemeFollower.kt` (241 lines)
+
+Used by: data/quranlab/QuranLabSession.kt, data/quranlab/TakeWindow.kt  
+Tests: BoundaryFlowTest.kt, BoundaryTakeTest.kt, CrossingHandoverTest.kt, LastWordAndRewindTest.kt, MaddElasticTest.kt, OverlapCarryTest.kt, RepeatPublishTest.kt, RestartFromTest.kt, data/quranlab/FeedbackEngineTest.kt, data/quranlab/LastWordOwnTokensTest.kt, data/quranlab/MaddVerdictTest.kt, data/quranlab/TextMismatchTest.kt
+
+- L7 `object PhonemeFollower {`: Live position from decoded tokens
+- L13 `data class Position(`: [heardWords] is the run of words matched from the start; [reachedWord] is the word of the last unit the alignment reached
+- L65 `fun restartFrom(`: The word he started again from, judged on the tokens of the last few chunks
+- L103 `private fun sitsInside(needle: IntArray, haystack: IntArray): Boolean {`: True when [needle] appears contiguously in [haystack].
+- L112 `fun enough(size: Int, hits: Int, threshold: Double = 0.7): Boolean =`: The rule a word before the one being spoken has always had: every unit of a short word, 70% of a long one.
+- L129 `fun wordHeard(size: Int, hits: Int, consonants: Int, consonantsHit: Int): Boolean {`: The one definition of "this word was heard", for the word he is speaking: every unit of it, or every CONSONANT of it with at most one unit missing
+- L140 `fun counts(want: IntArray, got: IntArray): Pair<Int, Int> {`: The units of [want] matched by [got], in the order they were heard - the pairing the alignment's traceback makes - and how many of those matched units are consonants
+- L158 `fun consonantsIn(want: IntArray): Int = want.count { Tok.isConsonant(it) }`
+- L165 `fun wordHeard(expected: AyahUnits, position: Position, word: Int): Boolean {`: The same definition, measured on the tokens the alignment put on one word: [Position.heardTextFor] against the word's own units
+- L172 `fun follow(expected: AyahUnits, decoded: IntArray, takeIsOver: Boolean = false, threshold: Double = 0.7): Position {`
+## `QuranLabSession.kt` (537 lines)
+
+Used by: data/QuranViewModel.kt  
+Tests: —
+
+- L37 `class QuranLabSession(`: The on-device engine: the microphone fills a channel, one consumer pushes the audio to the model, and a take ends on silence
+- L59 `var onUpdate: (RecognitionUpdate) -> Unit = onUpdate`
+- L62 `private val unexpectedReported = java.util.concurrent.atomic.AtomicBoolean(false)`: Set once, so a failure that repeats cannot loop the report back into the handler.
+- L72 `private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)`: The second belt
+- L73 `private val scope = CoroutineScope(`
+- L89 `private var job: Job? = null`
+- L95 `private val resync = java.util.concurrent.atomic.AtomicBoolean(false)`: Set when something outside wants the recitation re-pointed at the tracker's current position - a tap to an earlier word, a basmala correction, a resume
+- L97 `private val takeCounter = java.util.concurrent.atomic.AtomicLong(0)`: Counts the takes of this session: a verdict is only ever about the take whose audio produced it.
+- L99 `override fun start() {`
+- L126 `fun isRunning(): Boolean = job?.isActive == true`: True while a run of this session is alive
+- L129 `fun resync() {`: Re-point at the tracker's position in place
+- L133 `override fun stop() {`
+- L143 `private suspend fun emit(update: RecognitionUpdate) = withContext(Dispatchers.Main) { onUpdate(update) }`
+- L145 `private suspend fun run() = coroutineScope {`
+- L169 `private suspend fun recite(reference: ReferenceAdapter, audio: Channel<FloatArray>) = coroutineScope {`: One running session for the whole recitation
+- L465 `private suspend fun publish(`: Reveals the words heard in this ayah
+- L486 `private suspend fun judge(`: The calibrated check, over the take that just ended
+- L517 `private fun TajweedHeads.headOf(name: String): Head? = this[name]?.let { Head(it.frames, it.classes, it.values) }`
+- L519 `private fun Finding.shifted(by: Int): Finding = when (this) {`
+## `ReferenceAdapter.kt` (28 lines)
+
+Used by: data/quranlab/QuranLabSession.kt  
+Tests: —
+
+- L15 `class ReferenceAdapter(private val reference: TajweedReference) {`: `model.reference` to `AyahUnits`: the expected units of one ayah, each tagged with the app's word index, plus the lengthening entries and the geminate sites the calibrated check needs
+- L17 `suspend fun units(ayah: QuranAyah): AyahUnits = withContext(Dispatchers.IO) {`
+## `ReferenceFailure.kt` (19 lines)
+
+Used by: data/quranlab/QuranLabSession.kt  
+Tests: data/quranlab/ReferenceFailureTest.kt
+
+- L12 `object ReferenceFailure {`: What the learner is told when one ayah's reference cannot be built — the engine's reference and the app's own text disagree on the word count, and [AyahUnits.from] refuses that rather than judge a word against the wrong text
+- L14 `fun message(ayah: QuranAyah?): String = if (ayah == null) {`
+## `SessionGuard.kt` (68 lines)
+
+Used by: data/quranlab/QuranLabSession.kt  
+Tests: SessionGuardTest.kt
+
+- L18 `object SessionGuard {`: One open engine session at a time, for the whole app
+- L19 `private val open = AtomicInteger(0)`
+- L28 `suspend fun acquire(waitMs: Long): Boolean {`: Waits, bounded, for the slot rather than refusing it at once
+- L49 `fun abandon() {`: Gives the slot up on an explicit stop
+- L54 `fun tryOpen(): Boolean = open.compareAndSet(0, 1)`: True when the caller may open a session; the slot is taken when it returns true.
+- L57 `fun closed() {`: Releases the slot
+- L62 `fun isOpen(): Boolean = open.get() == 1`: True while a session is open.
+- L65 `fun reset() {`: Test hook: a fresh process state.
+## `TakeWindow.kt` (501 lines)
+
+Used by: data/quranlab/PhonemeFollower.kt, data/quranlab/QuranLabSession.kt  
+Tests: BoundaryFlowTest.kt, BoundaryTakeTest.kt, CrossingHandoverTest.kt, LastWordAndRewindTest.kt, OverlapCarryTest.kt, RepeatPublishTest.kt, data/quranlab/ExpectedWordFailedTest.kt, data/quranlab/InstantAlertTest.kt, data/quranlab/LastWordOwnTokensTest.kt, data/quranlab/MaddVerdictTest.kt, data/quranlab/TakeWindowTest.kt, data/quranlab/TextMismatchTest.kt, data/quranlab/WrongWordAnyAyahTest.kt
+
+- L12 `object TakeWindow {`: One ayah per take: the judgement is about the ayah the reciter is in, and nothing else
+- L15 `fun completed(heard: Int, ayahWords: Int): Boolean = ayahWords > 0 && heard >= ayahWords`: The take is over: every word of this ayah has been heard
+- L21 `fun counts(word: Int, heard: Int): Boolean = word in 0 until heard`: Whether a finding counts: only on a word that was actually said
+- L27 `fun counts(word: Int, heard: Set<Int>): Boolean = word in heard`: The same rule against the words actually heard
+- L40 `fun endsAtFailure(skippedWord: Int?): Boolean = skippedWord != null`: A take also ends when the recitation has moved past a word it never matched: the follower reports that word as skipped once the words after it are heard
+- L47 `fun textMovedPast(expectedWord: Int, heardWords: Set<Int>): Boolean = heardWords.any { it > expectedWord }`: The second failure signal, and the one that needs no timing: the text has moved past the expected word
+- L54 `fun expectedWordFailed(heardWords: Int, reachedWord: Int): Boolean = reachedWord > heardWords`: The failure the follower itself sees: the alignment has reached a word past the run of words that matched from the start
+- L65 `fun carryMs(preRollSamples: Int, sampleRate: Int): Long = preRollSamples * 1000L / sampleRate`: Where this take's own audio begins, in the engine's own clock: the carry's length in milliseconds.
+- L85 `fun withoutCarried(`: The take's own position, with everything the carry put into it taken back out
+- L120 `fun ownAudio(`: The same removal, from the chunk as the session receives it: the chunk's token ids and token ends, bars and blanks included, and the carry's length in samples
+- L148 `fun repeatsBelow(newlyHeard: Set<Int>, reported: Int): List<Int> =`: Words the take has already published past, that the alignment has just heard again
+- L151 `fun crossedTheBoundary(reachedWord: Int, ayahWords: Int): Boolean = ayahWords > 0 && reachedWord >= ayahWords`
+- L162 `fun lastWordUnheard(expected: AyahUnits, position: PhonemeFollower.Position): Boolean {`: The last word of the ayah, judged at the one moment it can be: he has stopped speaking and the word was reached but never heard
+- L183 `fun heardOnItsOwnTokens(expected: AyahUnits, position: PhonemeFollower.Position, word: Int): Boolean {`: Whether [word] is heard by [PhonemeFollower.wordHeard] measured on its own audio: the tokens the alignment put on it, plus the trailing tokens it discarded as insertions, against the word's own units
+- L209 `fun openingWasLost(expected: AyahUnits, position: PhonemeFollower.Position): Boolean =`: Whether this take's opening audio was truncated at a boundary, on the evidence of the tokens themselves: they are the beginning of a longer later word (the take opened inside a later word), or they are the tail of the ayah's first word (the take opened inside that word, which is the common shape,...
+- L225 `private fun openingIsTheTailOfTheFirstWord(expected: AyahUnits, position: PhonemeFollower.Position): Boolean {`: The tokens heard are the end of the first word with its beginning gone with the boundary
+- L249 `fun boundaryMs(`: Where the finished ayah ends and the next one begins, in the engine's milliseconds
+- L281 `fun splitHeard(words: List<Int>, ownWords: Int): Pair<List<Int>, List<Int>> {`: The words a publish carries, split at the ayah boundary: the ones that belong to the take's own ayah, and the ones the alignment reached in the next ayah, already renumbered to that ayah's own word indices
+- L289 `data class BufferedAudio(val startSample: Int, val samples: FloatArray)`: A chunk of microphone audio with the absolute index of its first sample in this session's stream.
+- L299 `class AudioWindow(originSamples: Int, private val maxSamples: Int) {`: The audio a take has pushed, in the session's own sample timeline, so the boundary can be cut out of it
+- L317 `fun sampleForMs(ms: Long, sampleRate: Int): Int =`: The engine reports milliseconds; the buffer counts samples.
+- L330 `fun carryAfter(buffer: List<BufferedAudio>, boundarySample: Int): List<FloatArray> {`: The audio from the boundary onwards, plus the whole chunk that straddles it
+- L342 `fun openingIsALaterWord(expected: AyahUnits, position: PhonemeFollower.Position): Boolean {`
+- L363 `fun startWordForTake(crossed: Boolean, trackerWord: Int): Int =`: The word the next take starts at
+- L371 `enum class TakeEnd { STAY_OPEN, CLOSE }`: Whether the take closes now, or stays open one more chunk so the next ayah's onset can arrive.
+- L380 `fun takeEnd(ownWordsHeard: Boolean, crossed: Boolean, chunksSinceLastWord: Int, lookahead: Boolean): TakeEnd = when {`: The take must not close on its own last word when the next ayah is in the alignment: the next ayah's first word begins in the audio just after that word, and closing there throws that audio away, so the crossing can never be heard and the next take opens inside the word
+- L388 `fun endsAfterThisWord(perWord: Boolean, heard: Int, ayahWords: Int): Boolean =`
+- L398 `fun wordFailed(expected: AyahUnits, position: PhonemeFollower.Position, word: Int): Boolean {`: Whether [word] failed, by the one definition of "heard" the follower itself uses
+- L412 `fun failure(`: The word the text comparison failed at, or null
+- L471 `private fun firstWordFailure(expected: AyahUnits, position: PhonemeFollower.Position): Int? {`: The first word of the take, when the recitation opened on a different word: the alignment drops the tokens that match nothing, so on that one word it has nothing to say and the tokens themselves do
+- L485 `sealed interface Verdict {`: What a finished take reports.
+- L498 `fun verdicts(mismatchWord: Int?): List<Verdict> =`: What the take reports, in the order it reports it
+
+# Unit tests — complete inventory
+
+132 files under `app/src/test/`, 641 `@Test` cases. The first index listed only a subset and no `quranlab` tests; this list is complete.
+
+- `AmbiguityReportTest.kt` — 1 test(s): `report`.
+- `AppearanceTest.kt` — 6 test(s): `badTabOrderFallsBackToDefault`; `validReorderKept`; `settingsTabNeverInRow`; `presetIdsUnique`; `defaultAccentIsTheCalmGreen`; `freeAccentOverridesPreset`.
+- `AsrTranscriptAuditTest.kt` — 1 test(s): `audit`.
+- `AudioDownloaderTest.kt` — 9 test(s): `downloadsCompleteFileAndOnlyThenCountsAsLocal`; `partialFileIsNotLocalAndResumesWithRange`; `honorsRetryAfterOn429`; `givesUpAfterRepeated429`; `cancelKeepsPartialForResume`; `deleteRemovesOnlyThatSurahAndCountsBytes`; `manifestDeclaresNetworkStatePermission`; `downloadSurahNeverThrowsEvenIfConnectionBlowsUp`; `fetchTurnsUnexpectedExceptionIntoFailure`.
+- `AyahSelectionTest.kt` — 5 test(s): `longPressStartsOneAyah`; `tappingLaterAyahExtendsTheRangeWithoutGaps`; `tappingEarlierAyahTruncatesEverythingAfterIt`; `selectedAyahsPlayFromTheEarliestMushafIndex`; `tappingBeforeStartMovesTheContiguousStartBackwards`.
+- `AyahShareFormatTest.kt` — 3 test(s): `singleAyah`; `multiAyahSelection`; `acrossSurahs`.
+- `BarsPolicyTest.kt` — 5 test(s): `tapAnywhereDuringActionTogglesByCurrentState`; `tapWithSelectionAndNoActionDoesNotToggle`; `actionStartHidesBars`; `anActionThatNeverStartedIsDetectedSoItCanBeReleased`; `tapsWorkAgainOnceTheStuckSelectionIsReleased`.
+- `BasmalaRuleTest.kt` — 1 test(s): `basmalaAtSurahCrossingsExceptFatihaAndTawbah`.
+- `BoundaryFlowTest.kt` — 39 test(s): `theBoundaryIsTheEndOfTheReferenceAndNothingBeforeIt`; `theNextTakeStartsAtTheFirstWordAfterABoundaryAndWhereHeStoppedOtherwise`; `aBoundaryBetweenWordsAccusesNothing`; `aBoundaryMidWordCannotConvictedTheFirstWord`; `aRepeatedLaterWordDoesNotExcuseAWrongFirstWord`; `aWrongFirstWordAfterACleanBoundaryIsStillRed`; `aBoundaryInsideTheFirstWordLeavesItUncertainAndNotRed`; `theOpeningEvidenceComesFromTheOpeningNotTheEnd`; `theRealBoundaryTokensAreNotConvicted`; `onlyWordsActuallyHeardCanBeFindings`; `theBoundaryRuleDoesNotProtectAnyOtherWord`; `aWrongOpeningWithTheRightEndingIsRed`; `aDifferentWordsOpeningIsNotExcused`; `aChunkThatRunsOnIntoTheNextWordIsExcused`; `aChunkThatRunsOnIsExcusedOnTheMovedBranchToo`; `theFollowerCannotReachPastTheAyahsLastWord`; `theWrongWordSaidAgainIsAccepted`; `startingAgainFromAnEarlierWordIsAcceptedAsAFreshStart`; `aWordPastTheAnchorIsStillRefused`; `theNextAyahsWordsAreRenumberedForTheNextAyah`; `withNothingPastTheBoundaryNothingMoves`; `anEmptyAyahSplitsNothing`; `theNextAyahsFirstWordIsAcceptedAndMarked`; `theNewTakeBeginsExactlyAtTheBoundary`; `theTimelineStartsAtTheCarryTheTakeOpenedWith`; `aWindowThatEndsBeforeTheBoundaryContributesNothing`; `aWindowThatBeginsAfterTheBoundaryCarriesAllOfIt`; `theWindowIsBounded`; `theBoundaryIsTheOnsetOfTheNextAyahNotTheEndOfTheLastToken`; `withoutATokenPastTheAyahTheLastTokenInsideItIsTheBoundary`; `withoutAnyAlignedTokenTheChunkStartIsTheBoundary`; `theChunkThatArrivesAfterTheAyahEndsIsCarried`; `millisecondsBecomeSamples`; `withoutABoundaryNothingIsCarried`; `startingFromAWordHidesAndUnmarksEverythingFromIt`; `startingFromTheFirstWordUnmarksTheWholeAyah`; `anOpeningAtAnEarlierWordStartsTheTakeThere`; `aLaterPublishAtAnEarlierWordDoesNotMoveTheCursor`; `aFreshStartNeverParksPastTheLastWord`.
+- `BoundaryTakeTest.kt` — 2 test(s): `the next take hears word zero from the carry`; `a lost carry stops the recitation at word zero`.
+- `ColorSchemeTest.kt` — 5 test(s): `selectedChipFollowsAccentNotDefaultLavender`; `containerIsLightEnoughForDarkText`; `surahsIsFirstByDefault`; `customOrderStillValid`; `memorizationTabIsGoneAndOldSavedOrderResets`.
+- `ContentBackendTest.kt` — 6 test(s): `rangeRowBecomesOneFilePerAyahThatTheReadingPageCanParse`; `crossSurahRangeIsIgnored`; `pageFileParsesToWordsPerLineWithEndMarkers`; `urlsAreBuiltFromBase`; `liveHostServesTafsirAndPageWithTheKey`; `enforcedHostAcceptsTheBuildKeyAndRejectsNoKey`.
+- `ContentPackTest.kt` — 8 test(s): `layoutRequestCountBeforeAndAfter`; `tafsirBookRequestCountBeforeAndAfter`; `cutOffTafsirArchiveLeavesNothingBehind`; `missingTafsirArchiveReportsNotPublished`; `layoutWithOneBrokenArchiveFailsAsAWholeAndKeepsNothing`; `layoutFallsBackToSinglePagesWhenArchivesAreNotPublished`; `archiveWithWrongRangeIsRejected`; `archiveRangesCoverEverything`.
+- `CorrectionAudioTest.kt` — 6 test(s): `aLocalRecordingWinsOverTheWordReference`; `aBundledRecordingIsUsedWhenNothingIsDownloaded`; `theWordReferenceIsTheLastResort`; `thePlayerPreparedForAnAyahIsTheOneTheCorrectionAsksFor`; `thePlayerPreparedFromADownloadedFileIsTheOneTheCorrectionAsksFor`; `withNothingOnTheDeviceThereIsNothingToPrepare`.
+- `CorrectionContinuationTest.kt` — 4 test(s): `theDecisionSaysWhenACorrectionHasASound`; `aWrongWordWithNoSoundKeepsTheTakeGoing`; `aWrongWordWithSoundIsPlayableAndTheTakeResumesAfterIt`; `heCanRestartFromThatWordOrFromAnEarlierWordInTheSameAyah`.
+- `CorrectionSettingsTest.kt` — 4 test(s): `defaultsPreserveCurrentPolicy`; `normalizedClampsUnsafeValues`; `disabledWrongWordCorrectionStillEvaluatesButDoesNotRequestAudio`; `customThresholdUsesWholeAyahOnlyAtConfiguredCount`.
+- `CrossingHandoverTest.kt` — 10 test(s): `theWordHeardInTheCrossingTakeKeepsItsColour`; `aRestartClearsAPendingCorrection`; `aCorrectionAfterTheRestartPointIsDropped`; `aCorrectionBeforeTheRestartPointIsKept`; `aWrongWordAtTheBoundaryIsNotMarkedByTheCrossingTake`; `theTakeStaysOpenOneChunkAfterItsLastWord`; `withoutTheLookaheadNothingIsHeld`; `aCrossingClosesTheTakeAtOnce`; `theTakeStaysOpenWhileTheAyahIsNotFinished`; `theCrossingIsRecognisedOnlyWhenTheNextAyahWasReached`.
+- `CurrentAyahOnlyTest.kt` — 8 test(s): `a word heard after a skipped one does not pass the skipped word`; `a word of the next ayah never moves the cursor`; `finishing the ayah moves to the next one`; `a correct word does not keep a red mark from an earlier attempt`; `a finding for another ayah does not move the cursor`; `the take that cleared a word cannot convict it again`; `a later take can still convict the word`; `a finding ahead of the cursor marks nothing`.
+- `DaggerAlifClassTest.kt` — 5 test(s): `spokenAlifMatches`; `writtenWawFormIsNotAccepted`; `trackerAcceptsSpokenAlifInAyah`; `realWawWithVowelIsNotTouched`; `waqfForms`.
+- `EdgeSwipeTest.kt` — 2 test(s): `gestureThatScrolledThenHitTheEdgeDoesNotChangePage`; `separateSwipeAtTheEdgeChangesPage`.
+- `FirstOpenSetupTest.kt` — 10 test(s): `staysForTheAnimationEvenWhenSetupIsInstant`; `streamThatNeverStartsIsNotWaitedFor`; `streamThatStartsButStallsIsCutAtEightSeconds`; `errorOrOfflineEndsTheWaitAtOnce`; `doesNotCloseWhileSetupIsStillRunning`; `aBarThatHasNotBeenSeenFullKeepsTheScreenUp`; `theBarWeighsTheThreePhasesFiftyTwentyFiveTwentyFive`; `allThreeDecideWhenItIsFinished`; `theCapLogNamesWhatWasUnfinished`; `hardCapNeedsNoProgressAtAll`.
+- `FitFileSafetyTest.kt` — 7 test(s): `roundTrip`; `emptyFileIsDeletedAndIgnored`; `truncatedLineIsDeletedAndIgnored`; `garbageIsDeletedAndIgnored`; `nanAndNonNumbersAreRejected`; `leftoverMarkerTwiceDisablesThePass`; `firstLeftoverMarkerStillAllowsOneMoreTry`.
+- `FormsSurviveUpdateTest.kt` — 4 test(s): `formsBuiltFromThePlainTextAcceptTheVariant`; `variantIsMatchedOnlyWhenTheFormsAreMerged`; `theLivePreviewDoesNotChangeTheFinalAlignment`; `theSavedCopySurvivesACacheRebuild`.
+- `HamzaAsAlifTest.kt` — 8 test(s): `hamzaOnAlif`; `hamzaOnWaw`; `hamzaOnYa`; `hamzaAlone`; `hamzaOnTatweel`; `stillRejectsWrong`; `masuulan`; `finalAlifHa`.
+- `HifzMushafLayoutRegressionTest.kt` — 7 test(s): `visibleModeShowsEveryWord`; `hideModeHidesUnsaidWords`; `hideModeRevealsMatchedAndWrongWordsWithTheCorrectText`; `hideModeOnTab0IsWholePage`; `pageSwipeMatchesReadingTab`; `wholeAyahOffOptionAndDefaultKept`; `pendingWordStaysHiddenJudgedWordShows`.
+- `ImlaeiCorpusAuditTest.kt` — 1 test(s): `audit`.
+- `JuzSurahsTest.kt` — 3 test(s): `juz1HasSurah1FullAndSurah2Partial`; `juz2StartsMidSurah`; `lastJuzRunsToEnd`.
+- `LastWordAndRewindTest.kt` — 3 test(s): `the last word reached but not heard is judged`; `a last word he said is not judged`; `a last word he never reached is not judged`.
+- `LineContainmentTest.kt` — 9 test(s): `fitForNeverExceedsWidthWhenMeasurementIsLinear`; `containShrinksOverwideLineAndLeavesFittingLine`; `lineViewUsesContainBeforeFirstFrame`; `onlyTheListedAyahEndLinesAreCentered`; `fitForInkNeverPassesTheRowEvenWhenTheFontStartsFarTooBig`; `centredShortLineStaysInsideTheRowAndMatchesTheJustifiedFontWhenItFits`; `afterTasmeeEndsNothingStaysHidden`; `tasmeeMarksAreDroppedAfterTheEnd`; `fatihaOnlyLastLineIsCentred`.
+- `LineWordSpansTest.kt` — 2 test(s): `sharedWordsOfNeighbourAyahAreNotMasked`; `endAlignedWhenTheAyahEndsOnTheLine`.
+- `LivePartialTrackerTest.kt` — 4 test(s): `eachPartialWordAdvancesTheHighlightBeforeTheFinal`; `partialNeverAcceptsAWordTheVerseDoesNotHaveAtThatPlace`; `finalOverridesALiveGuessThatTheRecognizerRevised`; `finalAlignmentIsIdenticalWithAndWithoutLivePreview`.
+- `LivePreviewCorpusTest.kt` — 2 test(s): `realVerseTextAdvancesLiveAndEndsWithTheSameFinalAlignment`; `aWrongLiveWordIsCorrectedByTheFinal`.
+- `LivePreviewTimingProbe.kt` — 1 test(s): `timePerPartial`.
+- `LocalMemorizationProgressStoreTest.kt` — 5 test(s): `codecRoundTripPreservesStableLocationAndOpeningOption`; `malformedOrOldSchemaIsRejected`; `validationAcceptsWordEndAndRejectsUnknownOrOutOfRangeLocation`; `globalIndexIsDerivedFromAyahWordsAfterBasmalaSeparation`; `openingBasmalaOptionDoesNotChangeAyahWordBoundaries`.
+- `LocalRecitationErrorStoreTest.kt` — 2 test(s): `codecRoundTripPreservesArabicAndCorrectionKind`; `codecRejectsUnknownSchemaAndMalformedRows`.
+- `LogExportTest.kt` — 5 test(s): `xlsxHasPartsAndEscapes`; `docxHasRtlTable`; `emptyTableDocxStillHasRow`; `columnNames`; `logTablesCarryEveryLogSectionWithRows`.
+- `MaddElasticTest.kt` — 6 test(s): `an exact word is heard`; `a madd held longer is still the word`; `a madd cut short is still the word`; `two units missing is not the word`; `a wrong consonant is not the word`; `a missing consonant is not the word`.
+- `MeasuredSizesAssetTest.kt` — 2 test(s): `everyReciterRowHasAll114SurahsAndNoJunkValues`; `wordPagesAndTafsirRowsAreWellFormed`.
+- `MicOfflineTest.kt` — 7 test(s): `theCodesUnderTestAreThePlatformOnes`; `networkErrorsEndTheSessionInsteadOfRetrying`; `ordinaryPausesStillRecover`; `anOfflineTapAsksForNothingAndStartsNothing`; `aFailedSessionBringsTheTextBack`; `aFailedSessionKeepsTheTextHiddenOnlyIfTheReaderHadHiddenIt`; `aSessionWithoutNetworkRunsWithoutARecognizerInsteadOfFailing`.
+- `MuqattaatTest.kt` — 13 test(s): `everyCanonicalOccurrenceHasPronunciationUnits`; `pronunciationKeepsVisualTokenOneWordAndUsesLetterNames`; `fiveTwoLetterNamesAreExplicitlyNaturalMadd`; `separateLetterNamesMatchOneReferenceWord`; `partialMuqattaatSpeechDoesNotPrematurelyMarkWrong`; `longMaddInLetterNamesStillMatchesOneReferenceWord`; `longMaddAsRepeatedAlifLamMimTokensStillMatches`; `ordinaryAlamWordIsNotTreatedAsMuqattaat`; `keHaYaAinSadUsesAinNotHa`; `fullSpelledAndMaddFormsAreAcceptedForEveryOpening`; `truncatedOrWrongReadingsAreNotAccepted`; `truncatedReadingIsDetectedSoAnotherAlternativeCanBePreferred`; `fusedSpokenLetterNamesAreSplitButStillNeedEveryName`.
+- `NoReaderFlashTest.kt` — 3 test(s): `scaffoldIsNotDrawnForTheReadingTab`; `immersiveReaderDrawsForTheReadingTab`; `oldMemorizationScreenIsGone`.
+- `NoSubcomposeInIntrinsicTest.kt` — 3 test(s): `lineViewUsesBoxWithConstraintsOnlyBehindPreMeasure`; `sidewaysPageDisablesPreMeasure`; `enlargedPageUsesFixedWidthAndNoPerZoomPass`.
+- `OpeningBasmalaProgressTrackerTest.kt` — 2 test(s): `omittedMiddleWordCreatesBarrierAndLeavesLaterWordUncertain`; `correctingMissingMiddleWordThenAllowsFollowingWord`.
+- `OpeningBasmalaTest.kt` — 6 test(s): `completeOpeningBasmalaIsAnIndependentSentence`; `partialOpeningBasmalaStaysOutsideAyah`; `wrongOpeningBasmalaIsNotPassedAsAnAyahWord`; `omittedMiddleBasmalaWordNeverReleasesTheLaterWordToAyah`; `correctBasmalaAndFirstAyahCanArriveInOneRecognizerResult`; `firstAyahIsPassedInItsOwnSentenceAfterBasmala`.
+- `OpeningPageJustifyTest.kt` — 3 test(s): `pageSurfaceNeverCentersWholePages`; `landscapeScaleHasNoOpeningPageSpecialCase`; `baqarahLine3IsNotACenteredLine`.
+- `OpeningUnheardDisplayTest.kt` — 5 test(s): `theUnheardOpeningWordIsDrawnInsteadOfHidden`; `everyOtherUncertainWordIsStillHidden`; `theExceptionNeverDrawsTheWordAsCorrect`; `theExceptionIsOnlyForTheUncertainStatus`; `theMushafPageDrawsItToo`.
+- `OriginalFormsRegressionTest.kt` — 1 test(s): `originals`.
+- `OverlapCarryTest.kt` — 14 test(s): `the chunk that straddles the boundary is carried whole`; `a boundary on a chunk start carries nothing extra`; `a tail in front of word zero does not stop word zero being heard`; `audio that begins at word zero hears the same word`; `a word heard only from the carry is not heard`; `a word with any token of its own audio is heard`; `a token that ends after the boundary keeps its word`; `without a carry every heard word stays heard`; `a carried word leaves no trace in the position`; `a word the carry supplied cannot be convicted`; `a word zero the carry supplied and he did not say is not convicted`; `a word zero he said wrong is still convicted`; `his own audio as the end of word zero is not a failure`; `a correct partial first word at its start is not a failure`.
+- `PageNavigationTest.kt` — 3 test(s): `leftSwipeGoesToPreviousPage`; `rightSwipeGoesToNextPage`; `swipeDoesNotLeavePageBounds`.
+- `PrepGateTest.kt` — 5 test(s): `jitterNeverReruns`; `realChangeReruns`; `formulaFullLineAndShort`; `tableHitIsUsedWithoutMeasuring`; `missIsComputedBeforeDrawWithTheSameFormulaAndMemoised`.
+- `PronunciationSpeechMatcherTest.kt` — 9 test(s): `validAlifMaddMayBeRepeated`; `repeatedConsonantWithoutMaddIsNotCollapsed`; `muqattaatLetterNamesAcceptLongMaddOnlyInNames`; `wholeAyahReferenceMatchesInOrder`; `constrainedMaddCollapseReturnsCanonicalSpelling`; `rawRecognizerTextAcceptsSpokenAndVisualRasmForms`; `pronouncedDaggerAlifStillRejectsMissingPronouncedAlif`; `wholeAyahAcceptsCanonicalVisualDaggerAlifForm`; `ordinaryWordDoesNotCollapseRepeatedNonMaddAlifInWholeAyah`.
+- `QuranLayoutTest.kt` — 2 test(s): `parsesSourceWordKeyInSurahAyahWordOrder`; `rejectsMalformedSourceWordKey`.
+- `QuranMetadataTest.kt` — 7 test(s): `rejectsDtdAndEntityDeclarationsBeforeParsing`; `parsesArabicSurasAndIgnoresEnglishPresentationFields`; `convertsMushafBoundariesToZeroBasedGlobalAyahMetadata`; `parsesSajdaTypesAndDoesNotInventSajdasForOtherAyahs`; `metadataPagesExposeExpectedCanonicalBoundaries`; `pageWordOffsetsUseTheCanonicalGlobalWordSequence`; `metadataIsCompatibleWithCanonicalAyahSequence`.
+- `QuranPageLayoutTest.kt` — 1 test(s): `schemaV3ModelKeepsSourceItemsAndGlyphIdentity`.
+- `QuranTextPresentationTest.kt` — 2 test(s): `overlaySpansPreserveCanonicalTextAndMarkRaisedHamza`; `markerLegendUsesTheAttachedReferenceMeaningsForKnownMarks`.
+- `RecitationExitTest.kt` — 4 test(s): `leavingTheReaderRevealsTextHiddenByTasmee`; `aSessionThatEndedByItselfIsAlsoRevealed`; `aDeliberateHideSurvivesLeavingTheReader`; `visibleTextStaysVisible`.
+- `RecitationMatcherTest.kt` — 26 test(s): `partialStreamIsUncertainNotMissing`; `finalStreamMarksMissingWord`; `skippedExpectedWordDoesNotShiftLaterWord`; `extraObservedWordDoesNotShiftLaterWords`; `partialSkippedWordIsMissingWhenLaterWordWasHeard`; `trailingPartialWordsRemainUncertain`; `repeatedPhraseUsesCurrentEarliestOccurrence`; `preferredCursorChoosesCurrentRepeatedOccurrence`; `previousJudgementsArePreservedWhenNewSegmentArrives`; `diacriticsDoNotBreakBasicMatching`; `hamzaSeatVariantOfIyyakaIsMatched`; `drawnAlifSpellingOfAlAlaminIsRequiredAndMatched`; `droppingDrawnAlifFromAlAlaminIsRejected`; `canonicalAlRahmanAndSpokenAlRahmanAreBothAcceptedInTypedMode`; `speechHaCanRepresentCanonicalTaMarbutaWithoutChangingDisplayedText`; `acceptedSpeechSpellingIsRenderedWithCanonicalTaMarbuta`; `silentFinalCarrierWordsAcceptSpeechRecognizerWrittenAlif`; `silentFinalCarrierWordsAcceptPronunciationWithoutWrittenCarrier`; `daggerAlifOverWawUsesTheSpokenAlifForAllEquivalentForms`; `acceptedDaggerAlifSpeechIsRenderedWithCanonicalQuranSpelling`; `silentFinalAlifWithSmallCircleIsNotPronounced`; `speechRecognizerWrittenFinalAlifIsAcceptedForSilentFinalCarrier`; `silentWawInUlaikaDoesNotDeleteTheLaterWrittenAlif`; `speechRecognizerWrittenFinalAlifIsAcceptedForLaqu`; `canonicalHamzaAboveAlifRemainsInVisibleTranscript`; `ordinaryHaIsNotAcceptedAsTaMarbuta`.
+- `RecitationProgressTrackerTest.kt` — 36 test(s): `wrongWordProducesOneCorrectionForExpectedPosition`; `oneWrongWordRequestsWordOnlyCorrection`; `twoConsecutiveWrongWordsStillRequestWordOnlyCorrection`; `moreThanTwoConsecutiveWrongWordsRequestWholeAyahCorrection`; `skippedWordProducesCorrectionWithoutShiftingLaterMatch`; `wordsAfterAnErrorReturnToDefaultEvenIfTheyWerePreviouslyMatched`; `clearJumpKeepsImmediateNextAyahAsExpectedContext`; `rollbackWithinCurrentAyahIsAllowed`; `partialDoesNotAdvanceOrCreateCorrection`; `repeatedAyahUsesCurrentAyahNotLaterDuplicate`; `trackerComparesRawRecognizerTextWithSpokenReference`; `trackerDoesNotCorrectHamzaSeatVariant`; `trackerDoesNotCorrectMalikSpellingVariant`; `trackerDoesNotCorrectAlAlaminSpellingVariant`; `chainedWrongWordsKeepFirstCorrectionAndMarkEachWrongPosition`; `jumpBeforeAyahCompletionMarksRemainingCurrentAyah`; `resumeAcceptsAnyClearWordInsideCorrectionAyah`; `previousAyahCanBeSelectedAsNewSessionStart`; `automaticPreviousAyahStartsWhenTheReaderRepeatsPreviousAyah`; `automaticPreviousAyahDoesNotTriggerWhenFirstWordMatchesCurrentAyah`; `longWordPrefixDoesNotCreateCorrectionBeforeCompletedWordArrives`; `wholeAyahThresholdIsIndependentFromFirstWordPlaybackOrder`; `lastWrongWordLocksCurrentAyahUntilItIsCorrected`; `futureAyahWordsAreNotEvaluatedWhenReaderJumpsBeforeCurrentAyahIsGreen`; `ayahLockStillStopsFutureWordsWhenAutomaticCorrectionIsDisabled`; `correctingMissingWordsProducesHistoryEntriesAndUnlocksNextAyah`; `typedRecitationContractKeepsLaterWordsAndAyahUncertainAfterSkip`; `typedFinalSubmissionCompletesAyahAndAdvancesOnlyAfterAllWordsMatch`; `correctionKeyIsDeduplicatedUntilWordIsResolved`; `afterWrongWordLaterWordsAreNotAcceptedUntilItIsCorrect`; `restartFromAnyEarlierWordClearsLaterProgress`; `restartFromEarlierWordIsAllowedEvenWhileCurrentWordIsWrongAndClearsTheError`; `afterPlaybackResumeEarlierWordRestartsAndLaterWordsAreRejected`; `truncatedMaddMuqattaatIsNotAcceptedAndFullNamesAre`; `openingLettersAreSkippedWithoutBlockingWhenReaderContinues`; `openingLettersInsideAyahSkippedAndWrongWordAfterThemStillBlocks`.
+- `RecitersTest.kt` — 2 test(s): `twelveUniqueRecitersAndDefaultIsV11Husary`; `reciterFilesAreSeparateAndDeleteIsPerReciter`.
+- `RecognizerFormsIdentityTest.kt` — 1 test(s): `builtTableMatchesTheBackedUpFile`.
+- `RecognizerFormsOfflineCostTest.kt` — 1 test(s): `costOfDroppingTheTable`.
+- `RecognizerFormsTest.kt` — 6 test(s): `marksAndAnnotationSignsAreDropped`; `aStandaloneParticleIsJoinedToTheWordAfterIt`; `aCountThatAlreadyMatchesIsLeftAlone`; `anAyahThatCannotBeAlignedGivesNothing`; `onlyAyahsWithAWordCountAndAnAlignmentAreBuilt`; `joinedFormsAreTheOnesTheRecogniserNeeds`.
+- `RecognizerSpacedFormsTest.kt` — 2 test(s): `twoTokenRecognizerSpellingIsJoinedAndMatches`; `standardSpellingWithoutDaggerAlifIsAcceptedWhenListed`.
+- `RecognizerSpellingCorpusTest.kt` — 2 test(s): `everyWordAcceptedInSomePlainRecognizerSpelling`; `writtenSilentAlifSpellingIsAccepted`.
+- `ReferenceAudioWindowTest.kt` — 3 test(s): `usesHalfOfMeasuredGapsToPreserveWordOnsetAndRelease`; `manualPaddingCannotCrossNeighbouringCanonicalSegment`; `firstAndLastWordNeverBecomeNegativeOrUseUnknownNeighbourAudio`.
+- `ReferenceTimingFromSegmentsTest.kt` — 5 test(s): `oneWindowPerWordInOrder`; `repeatedWordKeepsFirstAndAyahMarkerIsIgnored`; `interiorMissingWordTakesTheGap`; `missingHeadStartsAtZeroAndMissingTailExtendsByThePreviousWindow`; `nothingUsableMeansNoTimings`.
+- `ReminderSoundTest.kt` — 2 test(s): `channelSetsDefaultNotificationSoundExplicitly`; `oldSilentCapableChannelsAreDeleted`.
+- `RepeatPublishTest.kt` — 3 test(s): `a word heard below the frontier is a repeat`; `no new word below the frontier means no repeat`; `a word at the frontier is not a repeat`.
+- `RestartFromTest.kt` — 14 test(s): `he starts again from the second word`; `he starts again from the first word`; `a word split across two chunks is still found`; `a word from earlier in the buffer is not a restart`; `a pause on a word boundary fires no restart`; `reciting forward is not a restart`; `reciting across an ayah boundary is not a restart`; `the frontier word being spoken suppresses the restart`; `a chunk that opens with the tail of the frontier word is not a restart`; `an earlier word spelled the same as the frontier word is not a restart`; `a short earlier word inside the frontier word is not a restart`; `an earlier word that overlaps the frontier word without sitting inside it is a restart`; `a single unit is not evidence`; `a long ayah restarts from a word more than eight back`.
+- `SegmentExpansionTest.kt` — 5 test(s): `mergedRowSplitsEvenlyAcrossBothWords`; `missingHeadWordTakesTheOpeningGap`; `interiorGapIsFilledBetweenNeighbours`; `everyWordHasOneWindowInTheKnownQfRows`; `malformedAndRepeatedRowsAreDropped`.
+- `SelectionMarksTest.kt` — 2 test(s): `tintSkipsMarkedWords`; `noMarksTintsWholeRange`.
+- `SessionGuardTest.kt` — 6 test(s): `a second session cannot be opened over an open one`; `closing frees the slot for the next recitation`; `closing when nothing is open is allowed`; `a start waits for a closing run instead of refusing`; `an explicit stop frees the slot without waiting for the close`; `a slot that never frees is taken after the bound rather than refusing for ever`.
+- `SessionSummaryTest.kt` — 1 test(s): `latestOpenedSessionAppearsFirst`.
+- `ShortLineJustifyTest.kt` — 2 test(s): `veryShortJustifiedLineIsStretchedByWordSpacingToTheRow`; `landscapeKeepsMarginFromTheFrame`.
+- `SilentAlifInsideWordTest.kt` — 5 test(s): `mia`; `miatayn`; `tayasu`; `yayas`; `otherSameClass`.
+- `StopRevealTest.kt` — 4 test(s): `readingTabStopNeverLeavesTextHidden`; `otherTabsKeepTheirHideSetting`; `stoppingASessionRestoresThePageItStartedFrom`; `aStopWithoutASessionLeavesTheHideSettingAlone`.
+- `TafsirBackendFallbackTest.kt` — 3 test(s): `host403StillDownloadsTheSurahFromTheApi`; `host403ServesASingleAyahFromTheApi`; `aWorkingHostIsStillUsedAndTheApiIsNot`.
+- `TafsirDownloadTest.kt` — 9 test(s): `groupedBookUsesOneChapterRequestPlusIndividualGapFetches`; `gapAyahIsStoredAsAbsentAndCountsAsResolved`; `offlineReadFromCacheAfterDownload`; `noNetworkReturnsFailedWhenNotCached`; `resumeSkipsWhatIsAlreadyDownloaded`; `deleteRemovesFiles`; `failureDoesNotCacheAndCanContinue`; `noNetworkAllowedStopsBeforeAnyRequest`; `pageViewOfGroupedDownloadShowsEachTextOnce`.
+- `TafsirRowsTest.kt` — 6 test(s): `groupShownOnceThenMembers`; `groupStartingOnEarlierPageStillShowsText`; `groupNotListingAyahIsNotCovered`; `loadingAndFailure`; `cleansHtml`; `fiveSelectedBooksWithDefault`.
+- `TimingGateTest.kt` — 4 test(s): `aFailedLoadReportsInsteadOfProceeding`; `aLoadedSurahProceeds`; `anUnloadedSurahIsFetched`; `aFailedLoadNeverProceedsSoTheCallerCannotReEnterItself`.
+- `TimingWordMapperTest.kt` — 5 test(s): `ordinalMappingKeepsWordClipsBoundToTheirOwnTiming`; `tinyFirstCueWithLargeLeadingGapUsesEstimatedSpokenWindow`; `tinyLastCueWithLargeGapUsesPreviousSpokenBoundary`; `wholeAyahStartsAtFileOffsetZeroEvenWhenFirstWordCueStartsLater`; `emptyTimingsCannotProduceAWholeAyahOrWordClip`.
+- `TrackerCorpusAuditTest.kt` — 1 test(s): `audit`.
+- `VoiceStartRestarterTest.kt` — 6 test(s): `theRestartDoesNotRunInsideTheCallback`; `aSecondUpdateBeforeThePostRunsRestartsOnce`; `anOrdinaryUpdateRestartsNothing`; `aFreshStartAfterTheFirstOneRunsAgain`; `anOpeningAtAnEarlierWordAsksForARestartOnce`; `anOrdinaryPublishDoesNotAskForARestart`.
+- `WaqfCorpusCoverageTest.kt` — 1 test(s): `coverage`.
+- `WaqfFormsTest.kt` — 8 test(s): `taMarbutaMayBecomeHaOnStopping`; `arbitraryFinalLetterDropOrHaSubstitutionIsRejected`; `tanweenFathAlifMayBeOmittedWhenReadingOn`; `alifMaqsuraAndYaAreInterchangeable`; `realAssetTanweenFathCodepointAcceptsBothStopAndContinue`; `finalAlifWithRoundZeroAcceptsBothWaqfAndWaslForms`; `taMarbutaBothFormsWithTanweenAndRoundTrip`; `definiteDroppedYaAndMergedAnLaAreAccepted`.
+- `WaqfRealPathTest.kt` — 3 test(s): `finalHaMidAyah`; `taMarbutaMidAyah`; `wrongEndingStillError`.
+- `WaqfStopFormsTest.kt` — 3 test(s): `rectangularZeroAlif`; `fathatan`; `taMarbutaAsHa`.
+- `WarmFirstCorrectionTest.kt` — 4 test(s): `timingsAreKeptWithoutDownloadedAudio`; `savedTimingsAreReadWithoutAFetch`; `warmedSurahIsSettledSoTheCorrectionSkipsTheFetch`; `aFailedLoadIsNotAvailabilityButIsNotRetriedAtOnceEither`.
+- `WordDisplayRulesTest.kt` — 6 test(s): `colourRulesMatchV11`; `visibleModeAlwaysShowsCorrectText`; `hiddenModeWithDotsKeepsV11Behaviour`; `onlySpokenHidesUnsaidWordsAndShowsCorrectWordForErrors`; `wordsNotSaidYetStayHiddenEvenWhenTheyCarryTheUncertainStatus`; `dotsModeStillShowsDotsForUnsaidWords`.
+- `WordPackTest.kt` — 3 test(s): `localWordOnlyWhenCountAndIdentityMatch`; `partialFileIsNeverUsed`; `countsBytesAndDeletesPerSurah`.
+- `WordReferenceContentTest.kt` — 2 test(s): `fullWordReferenceHasCompleteOrderedModel`; `representativeAyahsRemainExactlyWordFaithful`.
+- `WordReferenceFixtures.kt` — 0 test(s).
+- `WordReferenceFixturesTest.kt` — 1 test(s): `canonicalFixturesPreserveWordOnlyMarksAndCarriers`.
+- `WordReferenceLayoutTest.kt` — 1 test(s): `wordPageIndexKeepsSourceAyahKeysWithoutRewritingText`.
+- `data/AyahMarkerDigitsTest.kt` — 4 test(s): `displayReversesOnlyMultiDigitNumbersAndKeepsOffsets`; `bundledLayoutNumbersAreStoredInCorrectOrderForAll6236`; `leadingMarkerLineAssignsTextToTheNextAyah`; `modelPagesOverrideDownloadedPagesOneAndTwoOnly`.
+- `data/ConjunctionDropTest.kt` — 4 test(s): `normalReadingStillPasses`; `recognizerDropsConjunctionWord`; `trulyWrongWordStillCorrectedOnThatWord`; `skippedLongWordStillFlagged`.
+- `data/CorrectionFlowSimTest.kt` — 1 test(s): `flow`.
+- `data/KhatmaListLogicTest.kt` — 4 test(s): `migrateKeepsOneRecordPerKindAndCopiesState`; `activeRecordFallsBackToFirstOfItsKind`; `deleteRefusesTheLastRecordOfAKind`; `replaceUpdatesOrAppends`.
+- `data/KhatmaTest.kt` — 8 test(s): `recordsCoverageAndToday`; `todayResetsOnNewDayButCoverageStays`; `completingResetsAndCounts`; `outOfRangeIgnoredAndCodecRoundTrip`; `estimateFromPaceAndTarget`; `estimateEmptyAndNoTarget`; `startResetsAfterCompletion`; `wirdUnitsConvertToAyahs`.
+- `data/MispronunciationBoundaryTest.kt` — 1 test(s): `boundaries`.
+- `data/Page2PrintLinesTest.kt` — 4 test(s): `bundledPage2MatchesPrint`; `previewPage2MatchesPrint`; `bundledFatihaMatchesPrint`; `previewFatihaMatchesPrint`.
+- `data/ParsedCacheTest.kt` — 3 test(s): `quranRoundTripAndTiming`; `pronunciationAndLayoutRoundTrip`; `staleOrDamagedFilesFallBackToNull`.
+- `data/QuranComAudioTest.kt` — 3 test(s): `referencesNameExactAyahAndWordInsteadOfEstimatedOffsets`; `normalizationOnlyAllowsHarakatAndAlefComparison`; `onlyObservedQuranAudioHostsAndHttpsAllowed`.
+- `data/QuranComLayoutBuilderTest.kt` — 5 test(s): `ayahSpanningLinesSplitsWordsAndKeepsEndMarkerOnLastLine`; `suraHeaderAndBismillahFillGapLines`; `suraTitleAtBottomOfPreviousPageLeavesOnlyBismillahOnNextPage`; `mismatchedWordCountStillCoversEveryOurWordOnce`; `endMarkerReportedOnNextLineStartsThatLine`.
+- `data/QuranSearchTest.kt` — 4 test(s): `wordCountsOccurrencesAndAyahs`; `phraseAndScope`; `substringFallback`; `emptyQuery`.
+- `data/SaveMarksTest.kt` — 5 test(s): `everySaveAddsARecordNewestFirst`; `sameSessionDoesNotOverwrite`; `samePlaceAsNewestAddsNothing`; `kindsAreSeparateAndNotCappedAtThree`; `codecRoundTrip`.
+- `data/TasmeeBenchmarkTest.kt` — 2 test(s): `perUpdateCost`; `mismatchingTokensCost`.
+- `data/TasmeeRangesTest.kt` — 5 test(s): `spanOfPages`; `reversedIsSwapped`; `singlePage`; `outOfBounds`; `missingValue`.
+- `data/WordFileUrlTest.kt` — 4 test(s): `usesPositionNotShiftedApiNumber`; `fullMediaUrl`; `resolveWithoutNetwork`; `arabicLocaleStillGivesAsciiDigits`.
+- `data/quranlab/AyahUnitsFromWordTest.kt` — 3 test(s): `resumingInsideTheAyahStartsTheReferenceAtThatWord`; `resumingAtTheStartChangesNothing`; `resumingPastTheEndIsAnEmptyReference`.
+- `data/quranlab/CorrectTakeAccusesNothingTest.kt` — 1 test(s): `aCorrectTakeFindsNothingAndFlagsNothing`.
+- `data/quranlab/CumulativeWindowMeasurement.kt` — 1 test(s): `measure`.
+- `data/quranlab/EngineInUseTest.kt` — 3 test(s): `theDefaultIsTheSystemEngine`; `theOnDeviceEngineNeedsAReadyModel`; `theSystemEngineIsChosenWhateverTheModelDoes`.
+- `data/quranlab/EngineVectorsTest.kt` — 1 test(s): `everySiteEnumeratesWhatTheVendorRecords`.
+- `data/quranlab/ExpectedWordFailedTest.kt` — 3 test(s): `theExpectedWordFailedWhenTheAlignmentWentPastIt`; `stillBeingSpokenIsNotAFailure`; `aFollowerThatHeardNothingHasFailedNothing`.
+- `data/quranlab/FeedbackEngineTest.kt` — 6 test(s): `rescoringEqualsFullForward`; `correctRecitationIsNotFlagged`; `wrongVowelIsFoundOnItsWord`; `openingLettersMergeIntoOneAppWord`; `followerRevealsOnlyHeardWords`; `calibrationIsReadFromJson`.
+- `data/quranlab/FindingPolicyTest.kt` — 5 test(s): `aCorrectTakeSaysNothingAndCorrectsNothing`; `maddIsShownAndNeverCorrectedOnItsOwn`; `anExperimentalFindingWaitsForTheOptIn`; `theEarliestValidatedSoundFindingIsTheOneReopened`; `theNoticeNeverNamesABehaviourOrAClass`.
+- `data/quranlab/FusionVectorsTest.kt` — 2 test(s): `everyRecordedFusedValueReproduces`; `everyRecordedFlagOutcomeReproduces`.
+- `data/quranlab/InstantAlertTest.kt` — 3 test(s): `offKeepsTheAyahRule`; `onEndsAfterEveryWord`; `nothingHeardNeverEndsATake`.
+- `data/quranlab/LastWordOwnTokensTest.kt` — 8 test(s): `aLastWordWhoseFinalConsonantWasLeftAsAnInsertionIsHeard`; `aLastWordWithAUnitActuallyMissingIsStillConvicted`; `aSubstitutedConsonantIsStillConvicted`; `aSubstitutedConsonantLeftAsATrailingInsertionIsStillConvicted`; `aDroppedConsonantThatIsNotTheTrailingOneIsStillConvicted`; `twoUnitsShortIsStillConvicted`; `aLastWordHeSaidInFullIsNotJudged`; `aWrongFirstAttemptIsClearedByACorrectRepeat`.
+- `data/quranlab/MaddVerdictTest.kt` — 7 test(s): `aMaddHeldOneCountShortIsNeverConvictedWhileHeIsOnIt`; `theSameMaddWordIsStillHeardOnceHeMovesOn`; `aDroppedConsonantIsStillConvicted`; `aSubstitutedConsonantIsStillConvicted`; `twoUnitsShortIsNotHeardAndTheLastWordRuleConvictsIt`; `theExactWordIsHeardAndNotConvicted`; `theFailureRuleNeverConvictsAWordTheFollowerAccepted`.
+- `data/quranlab/ModelMessagesTest.kt` — 3 test(s): `everyFailureLineSaysRecitationStillWorks`; `theCodesWeKnowSayWhatHappened`; `theSizeIsArabicDigitsWithOneDecimal`.
+- `data/quranlab/ReferenceFailureTest.kt` — 3 test(s): `aReferenceShorterThanTheAppsTextIsRefused`; `theReportNamesTheAyah`; `aMissingAyahStillGetsAReport`.
+- `data/quranlab/ResumeFromPositionTest.kt` — 4 test(s): `heMayStartFromTheMiddleOfWhatHeAlreadyRecited`; `heMayStartFromTheErrorWordItself`; `heMayStartEarlierThanTheAnchor`; `jumpingPastTheWordHeReachedIsRefused`.
+- `data/quranlab/TakeWindowTest.kt` — 2 test(s): `theTakeEndsWhenTheAyahsLastWordIsHeardWithoutAnySilence`; `onlyWordsHeActuallySaidCanBeFindings`.
+- `data/quranlab/TextMismatchTest.kt` — 13 test(s): `aMatchingWordIsGreenAndAsksForNothing`; `aWordThatDoesNotMatchIsRedAndAsksForTheExpectedWord`; `aMismatchOnAWordOutsideTheAyahIsIgnored`; `stoppingAtAnAcceptedWordLeavesItGreen`; `aFindingOnAWordThatNeverMatchedStillLands`; `theTakeReportsTheMismatchBeforeTheCalibratedVerdict`; `aMismatchAndACalibratedFindingBothReachThePage`; `aRepeatedWordIsNotAMismatch`; `aRepeatedWordMidAyahIsNotAMismatchEither`; `alignmentMovementAloneIsNotAMismatch`; `aWordSaidAsSomethingElseIsAMismatch`; `nothingHeardIsNotAMismatchAndDoesNotCutTheTake`; `theFirstWordSaidAsAnotherWordIsAMismatch`.
+- `data/quranlab/TrackerOnDeviceTest.kt` — 4 test(s): `heardWordsAdvanceOnlyInOrder`; `aFindingNeverReopensAWordHeAlreadyMatched`; `aFindingReopensTheBarrierOnAWordHeHasNotRecited`; `everyWordIsMatchedAndNoCorrectionIsAsked`.
+- `data/quranlab/WindowFalseFlagMeasurement.kt` — 1 test(s): `measure`.
+- `data/quranlab/WordReadoutCtcTest.kt` — 2 test(s): `theSpoiltWordIsTheOneConvicted`; `noWordBlockMeansNoReadout`.
+- `data/quranlab/WordReadoutVectorsTest.kt` — 1 test(s): `everyRecordedWordScoreAndFlagReproduces`.
+- `data/quranlab/WrongWordAnyAyahTest.kt` — 8 test(s): `theFirstWordOfAnAyahCanBeTheWrongOne`; `theMiddleWordOfAnAyahCanBeTheWrongOne`; `theLastWordOfAnAyahCanBeTheWrongOne`; `aLongAyahBehavesLikeAShortOne`; `anAyahFromAnotherSurahBehavesTheSame`; `theLastWordOfTheLastAyahIsHandled`; `theFirstAyahOfTheSurahIsHandled`; `aLongAyahEndsItsTakeOnItsOwnLastWord`.
+- `data/quranlab/WrongWordInteractionTest.kt` — 5 test(s): `aConvictedWordIsShadedEvenWhenAutomaticCorrectionIsOff`; `theCorrectionIsShownAndPlayedWhateverTheSettingsSay`; `withoutTheRequestTheSettingStillDecides`; `aWrongWordInTheSecondAyahIsMarkedThereAndNotAtTheStart`; `aWrongWordInTheMiddleOfTheFirstAyahIsMarkedThere`.

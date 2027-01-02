@@ -111,6 +111,9 @@ dependencies {
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
+    // Common to both flavors because data/quranlab/ lives in main and the offline variant compiles those
+    // sources; offline carries no key/model and never starts the engine. NPL-1.3 + notice are bundled
+    // (CREDITS.md / THIRD_PARTY_FILES.md).
     implementation("ai.quranlab:tajweedformer:4.1.2")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.0")

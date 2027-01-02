@@ -62,12 +62,13 @@ external source tree and are not part of a default build.
    in git and no Quran Lab key.
 6. No secrets in the repo; signing material and content keys come from environment/CI secrets.
 
-## Known issues (verify before relying)
+## CI and licensing
 
-- `offline` is never built or tested by CI (only `online` unit tests and release APK are), and it carries the
-  Quran Lab SDK dependency without a key/model or a matching credit in `CREDITS.md`. Treat offline build/license
-  claims as unverified until someone builds the variant and checks its contents.
-- `QuranViewModel` ~1326-1328 still says the engine wiring "is not done yet"; the handlers are wired. Comment-only.
+- CI has an `offline-apk` job: `:app:testOfflineDebugUnitTest`, offline debug + release assembly, and content
+  checks (no audio, `NPL-1.3.txt` and `CREDITS.md` present). The online release also asserts the NPL notice.
+- `ai.quranlab:tajweedformer:4.1.2` is a common dependency because `quranlab/` is in `main`; `offline` has no
+  key/model and never starts the engine. The NPL-1.3 text is bundled in both flavors and credited in CREDITS/NOTICE.
+- The `QuranViewModel` stale comment was replaced; the finding display remains gated by `FindingGate` by design.
 
 ## Agent protocol
 

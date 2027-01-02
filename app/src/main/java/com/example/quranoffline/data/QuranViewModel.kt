@@ -1323,9 +1323,9 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         if (state.value.correctionPlaying && correctionSoundActive && update !is RecognitionUpdate.Started) return
         when (update) {
             RecognitionUpdate.Started -> Unit
-            // The on-device engine's two updates. Their wiring into the tracker and the correction barrier is step 8
-            // of the plan and is not done yet: the types exist so the session can emit them, and nothing else changes
-            // until that step lands, rather than half-wiring them now.
+            // The on-device engine's updates are wired here: Heard -> tracker.acceptHeard/acceptRewind,
+            // Mismatch -> applyTextMismatch, Findings -> applyFinding. Whether findings reach the page is
+            // controlled separately by FindingGate.FINDINGS_TO_PAGE (off in this build).
             is RecognitionUpdate.Heard -> {
                 // The on-device engine's words. No transcript exists on this path, so none is invented: the tracker is
                 // told which words were heard and nothing else.

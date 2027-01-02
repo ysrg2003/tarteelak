@@ -74,7 +74,7 @@ Startup: preview (`loadPreview`) then `loadAssets`, which parses text, metadata,
 
 - Kotlin 2.0.21, AGP 8.6.1, JDK 17 target, `minSdk 26`, `compileSdk/targetSdk 35`, R8 and resource shrinking in release. Version `1.0.75` (versionCode 115).
 - Flavors `online` and `offline`. Only `online` is published; `offline` holds two audio manifests and no audio and carries no Quran Lab key. CI builds the published app as `com.tarteelak` (`.github/workflows/build.yml`), signed from repository secrets.
-- `ai.quranlab:tajweedformer:4.1.2` is a runtime dependency of the `online` flavor; the model is downloaded at runtime (not bundled).
+- `ai.quranlab:tajweedformer:4.1.2` is a runtime dependency of the app; it is currently declared common to both flavors, while only `online` carries a key and can load the model. `offline` therefore contains the SDK but cannot use it (see known issues).
 - Build-time variables: `RECLONE_APP_ID`, `RECLONE_ID_SUFFIX`, `RECLONE_APP_LABEL(_HEX)`, `RECLONE_KS`, `RECLONE_KS_PASS`, `RECLONE_CONTENT_URL`, `RECLONE_CONTENT_KEY`.
 - Permissions: internet, network state, microphone, notifications, boot completed, exact alarms.
 - Invariants: displayed Quran text is never changed to fit recognition; raw recognizer output is not replaced by canonical text before judgement; no tajweed or madd judgement today.
@@ -88,3 +88,5 @@ Startup: preview (`loadPreview`) then `loadAssets`, which parses text, metadata,
 - `offline` has no Quran Lab key (`QuranLabKey.value == ""`), so it always uses system speech.
 - `QuranViewModel` lines ~1326-1328 still carry the pre-implementation comment "step 8 ... not done yet"; the handlers at 1329-1408 are wired. Left unchanged in this docs-only update.
 - No device/SDK build or hardware run was made for 1.0.75 in this docs-only update; 1.0.75 has not been re-measured for APK size/hash.
+- The Quran Lab SDK dependency is in the common `dependencies` block, so the `offline` variant carries it even though `offline` has no key/model and never starts the engine; `CREDITS.md` and `THIRD_PARTY_FILES.md` do not list the NPL-1.3 library. Expected: `offline` stays small and fully licensed without it. Actual: SDK present, credit missing. Verify with `unzip -l` on an offline APK and either move the dependency to an online source set (needs source-set separation, because `quranlab/` is in `main`) or add the license/credit.
+- CI builds/tests only `:app:testOnlineDebugUnitTest` and `:app:assembleOnlineRelease`; the `offline` variant is never compiled or tested in CI, so flavor-specific build/source-set regressions are not caught.

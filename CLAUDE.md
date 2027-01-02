@@ -30,7 +30,7 @@ environment/CI secrets. Build-time content URL/key and `QURANLAB_KEY` come from 
 The repo contains no MP3/M4A audio (offline manifests only), so audio-bundle validators need an
 external source tree and are not part of a default build.
 
-641 JUnit tests across 131 test files (Kotlin/JVM). `scripts/validate_*.py` and
+641 JUnit tests across 132 test files (131 with tests; one fixture file), Kotlin/JVM. `scripts/validate_*.py` and
 `scripts/check_quranlab_word_alignment.py` are source gates; the audio ones need external inputs.
 
 ## Architecture in one screen
@@ -61,6 +61,13 @@ external source tree and are not part of a default build.
 5. The app never bundles QUL/Tarteel timing data or restricted audio; the offline flavor has no audio
    in git and no Quran Lab key.
 6. No secrets in the repo; signing material and content keys come from environment/CI secrets.
+
+## Known issues (verify before relying)
+
+- `offline` is never built or tested by CI (only `online` unit tests and release APK are), and it carries the
+  Quran Lab SDK dependency without a key/model or a matching credit in `CREDITS.md`. Treat offline build/license
+  claims as unverified until someone builds the variant and checks its contents.
+- `QuranViewModel` ~1326-1328 still says the engine wiring "is not done yet"; the handlers are wired. Comment-only.
 
 ## Agent protocol
 

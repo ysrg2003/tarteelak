@@ -23,7 +23,7 @@ Commit `52e6d1a8` (2027-01-02), versionName `1.0.75`, versionCode `115`.
 - `VoiceStartRestarter` posts the engine restart so it does not stop the session that delivers the update.
 - Settings: engine card with model download/delete, metered consent, and the experimental instant alert;
   CI builds the published id `com.tarteelak` (`RECLONE_APP_ID`, empty suffix, Arabic label).
-- Tests: 132 files / 641 `@Test` cases, including `quranlab` vectors and handover/boundary cases;
+- Tests: 132 test `.kt` files (131 with `@Test`) / 641 `@Test` cases, including `quranlab` vectors and handover/boundary cases;
   engine vectors vendored under `app/src/test/resources/engine-vectors/` (2 models, 198 cases).
 
 ## What this documentation commit changed
@@ -35,7 +35,7 @@ Commit `52e6d1a8` (2027-01-02), versionName `1.0.75`, versionCode `115`.
   old APK sizes as pre-1.0.75.
 - `docs/ARCHITECTURE.md`: snapshot moved to `52e6d1a8`, engine layer/flow/build updated, gaps corrected
   (finding layer gated, default still system speech, offline has no key, no 1.0.75 device build).
-- `docs/CODE_REFERENCE.md`: supplement for the 15 missing main files plus the complete test inventory.
+- `docs/CODE_REFERENCE.md`: supplement for the 17 missing main files (15 sections; `QuranLabKey` shares one) plus the complete test inventory.
 - `docs/OFFLINE_QURANLAB_IMPLEMENTATION.md`: status table updated to the landed code; the guide remains
   the step-by-step reference.
 - `CLAUDE.md` (`/init`) and this note added.
@@ -50,7 +50,18 @@ Commit `52e6d1a8` (2027-01-02), versionName `1.0.75`, versionCode `115`.
 - The engine vectors are checked by `EngineVectorsTest`/`FusionVectorsTest` when the suite runs; they are
   vendored with published SHA256s.
 
-## Known stale spots (left unchanged)
+## Known issues found in review (not code-changed here)
+
+- `offline` carries the common `ai.quranlab:tajweedformer:4.1.2` dependency although it has no key/model and never
+  starts the engine; `CREDITS.md`/`THIRD_PARTY_FILES.md` do not list the NPL-1.3 library. Expected: offline stays
+  small and licensed without it. Actual: SDK present, credit missing. Fix needs either an online-only source set
+  (the `quranlab/` package is in `main`) or the license/credit; verify with an offline APK listing.
+- CI only builds/tests `online` (`:app:testOnlineDebugUnitTest`, `assembleOnlineRelease`), so `offline` is never
+  compiled or tested in CI. A flavor-specific build/source-set regression would not be caught.
+- `QuranViewModel` ~1326-1328 still says the engine wiring "is not done yet"; the handlers at 1329-1408 are wired.
+  Comment-only fix; left unchanged in this docs-only pass.
+
+## Other known stale spots (left unchanged)
 
 - `QuranViewModel` ~1326-1328 still says the engine wiring "is not done yet"; the handlers at 1329-1408
   are wired. A comment-only fix is the right follow-up.

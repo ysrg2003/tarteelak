@@ -186,7 +186,7 @@ python3 scripts/check_quranlab_word_alignment.py <quran-g2p>
 git diff --check
 ```
 
-الاختبارات الآن 641 `@Test` في 131 ملفاً (بما فيها متجهات Quran Lab: `EngineVectorsTest`، `FusionVectorsTest`، `FeedbackEngineTest`، `TakeWindowTest`، `TextMismatchTest`، `TrackerOnDeviceTest`). اختبار متجهات المحرّك يقرأ ملفات `engine-vectors` المُقيَّدة، لا الشبكة. `check_quranlab_word_alignment.py` يحتاج ملف quran-g2p خارجياً؛ ليس جزءاً من البناء الافتراضي.
+الاختبارات الآن 641 `@Test` في 132 ملفاً اختبارياً (131 ملفاً فيها `@Test`؛ `WordReferenceFixtures.kt` ملف مساعد بلا اختبارات)، بما فيها متجهات Quran Lab: `EngineVectorsTest`، `FusionVectorsTest`، `FeedbackEngineTest`، `TakeWindowTest`، `TextMismatchTest`، `TrackerOnDeviceTest`). اختبار متجهات المحرّك يقرأ ملفات `engine-vectors` المُقيَّدة، لا الشبكة. `check_quranlab_word_alignment.py` يحتاج ملف quran-g2p خارجياً؛ ليس جزءاً من البناء الافتراضي.
 
 بعد البناء يجب استعمال `aapt dump permissions` و`unzip -l` للتحقق من: Online يحتوي `INTERNET` و`RECORD_AUDIO` ولا يحتوي M4A أو MP3 أو model أو Sherpa؛ Offline يحتوي `INTERNET` و`RECORD_AUDIO` ويحتوي 6236 M4A، ولا يحتوي MP3 أو model أو Sherpa أو ONNX. في هذه الجولة: Online هو 23,415,576 bytes وSHA-256 `d39c19f778ef6135591b4d3ee390e58f6b67e6137defc09466c11966181aab5e`، وOffline هو 1,300,252,702 bytes وSHA-256 `94aa4c3432a62f6191f3f5ac97637c1b12f9e0e8bdb9dd39c084e788e88df88c`. يجب حفظ SHA-256 وحجم APK بعد البناء النهائي فقط. الأرقام أعلاه من قبل 1.0.75 (الإصدار 1.0.12/العقد السابق) ولم تُعِد قياسها بعد إضافة Quran Lab؛ لا تُستخدم كحالة 1.0.75.
 
@@ -198,6 +198,7 @@ git diff --check
 | مثبت | source compile/unit tests Offline | نجح في جولة 1.0.75 السابقة؛ لم يُعيد تشغيله هنا |
 | مثبت | كود Quran Lab وواجهته ومساراته (Heard/Mismatch/Findings) | اختبارات `data/quranlab/*` + `BoundaryFlowTest`/`CorrectionAudioTest` (JVM) |
 | مثبت | متجهات المحرّك (نموذجان) | `EngineVectorsTest` و`FusionVectorsTest`؛ ملفات `engine-vectors/` بSHA256 مُدقَّق |
+| معروفة | فلب `offline` لا يُبنى أو يُختبر في CI (الـCI يبني `online` فقط) | `.github/workflows/build.yml` — فجوة عملية، لا خطأ في كود `offline` |
 | غير مُفعَّل | ظهور الحكم المحكَّم/تصحيحه | `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك) — الكود يُنفّذ والعرض معطّل |
 | مثبت | 6236 audio containers present/probed | `HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.*` |
 | مثبت | full-file reader starts at zero in source | `QuranViewModel` و`TimingWordMapperTest` |

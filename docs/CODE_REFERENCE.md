@@ -1,6 +1,6 @@
 # Code reference (generated)
 
-Every class, object and function in the tracked sources, with its line number. A supplement at the end adds the 15 main-source files the first index missed and a complete 132-file / 641-test inventory. "Used by" and "Tests" come from matching top-level names across files, so treat them as a navigation aid, not a compiler-verified call graph.
+Every class, object and function in the tracked sources, with its line number. A supplement at the end adds the 17 main-source files the first index missed (15 sections; the two `QuranLabKey` flavors share one entry) and a complete 132-file / 641-test inventory. "Used by" and "Tests" come from matching top-level names across files, so treat them as a navigation aid, not a compiler-verified call graph.
 
 ## `Appearance.kt` (274 lines)
 
@@ -1609,7 +1609,7 @@ Tests: ReferenceTimingFromSegmentsTest, SegmentExpansionTest
 
 # Supplement — every remaining Kotlin file (added 2027-01-02)
 
-The first index covered 76 files. This section adds the 15 main-source files it missed (both `QuranLabKey` flavors share one entry) and then a complete inventory of the 132 test files (641 `@Test` cases). Declarations are extracted from the working tree; line numbers are current at `52e6d1a8`.
+The first index covered 76 files. This section adds the 17 main-source files it missed (15 sections; the two `QuranLabKey` flavors share one entry) and then a complete inventory of the 132 test files (641 `@Test` cases). Declarations are extracted from the working tree; line numbers are current at `52e6d1a8`.
 
 ## `VoiceStartRestarter.kt` (27 lines)
 
@@ -1854,7 +1854,7 @@ Tests: BoundaryFlowTest.kt, BoundaryTakeTest.kt, CrossingHandoverTest.kt, LastWo
 
 # Unit tests — complete inventory
 
-132 files under `app/src/test/`, 641 `@Test` cases. The first index listed only a subset and no `quranlab` tests; this list is complete.
+132 files under `app/src/test/` (131 contain `@Test`; `WordReferenceFixtures.kt` is a helper), 641 `@Test` cases. The first index listed only a subset and no `quranlab` tests; this list is complete.
 
 - `AmbiguityReportTest.kt` — 1 test(s): `report`.
 - `AppearanceTest.kt` — 6 test(s): `badTabOrderFallsBackToDefault`; `validReorderKept`; `settingsTabNeverInRow`; `presetIdsUnique`; `defaultAccentIsTheCalmGreen`; `freeAccentOverridesPreset`.

@@ -524,6 +524,17 @@ class RecitationProgressTrackerTest {
     }
 
     @Test
+    fun startAfterWordKeepsChosenAndClearsLater() {
+        val tracker = RecitationProgressTracker(listOf(ayah(1, "a", "b", "c", "d", "e")))
+        tracker.update(final("a b c x"))
+        tracker.startAfterWord(0, 1) // keep a,b; c..e clear; resume at c
+        val r = tracker.update(final("c"))
+        assertEquals(3, r.currentWordInAyah)
+        assertEquals(WordStatus.MATCHED, r.evaluation.words[2].status)
+        assertEquals(WordStatus.UNCERTAIN, r.evaluation.words[3].status)
+    }
+
+    @Test
     fun restartFromAnyEarlierWordClearsLaterProgress() {
         val tracker = RecitationProgressTracker(listOf(ayah(1, "a", "b", "c", "d", "e", "f")))
         tracker.update(final("a b c d e"))

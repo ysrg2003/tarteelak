@@ -225,6 +225,38 @@ class RecitationProgressTracker(
         stopProcessingSegment = false
     }
 
+    /**
+     * Start again from the word AFTER [localWordIndex]: the chosen word and everything before it keep their
+     * marks, everything after it is hidden and unmarked, the cursor moves to the next word, and a fresh take
+     * opens there. This is the "restart from an earlier word" path: the chosen word is the anchor, not the
+     * word to repeat.
+     */
+    fun startAfterWord(ayahIndex: Int, localWordIndex: Int) {
+        if (ayahIndex !in ayahs.indices) return
+        val size = ayahs[ayahIndex].words.size
+        val word = localWordIndex.coerceIn(0, (size - 1).coerceAtLeast(0))
+        val restartAyah = ayahs[ayahIndex]
+        // Corrections at/after the anchor belong to the passage that is about to become unsaid.
+        correctedErrors.removeAll { it.surah == restartAyah.surah && it.ayah == restartAyah.ayah && it.localWordIndex > word }
+        for (k in (word + 1) until size) {
+            val global = globalWordIndex(ayahIndex, k) ?: continue
+            setEvaluation(global, WordEvaluation(ayahs[ayahIndex].words[k].text, null, WordStatus.UNCERTAIN))
+            openErrorKinds.remove(global)
+        }
+        currentAyahIndex = ayahIndex
+        nextWordInAyah = (word + 1).coerceAtMost(size)
+        awaitingResume = false
+        gapAyah = -1
+        gapWords.clear()
+        activeCorrectionKey = null
+        activeCorrectionGlobalIndex = -1
+        committedTokens.clear()
+        lastTranscriptTokens = emptyList()
+        pendingWordPrefix = null
+        stopProcessingSegment = false
+        if (nextWordInAyah >= size) advanceAyah()
+    }
+
     fun startFromAyah(ayahIndex: Int) {
         reset()
         currentAyahIndex = ayahIndex.coerceIn(0, ayahs.lastIndex.coerceAtLeast(0))

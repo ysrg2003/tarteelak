@@ -1859,10 +1859,77 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
      * Starting FORWARD of the cursor is refused: the words between would be neither heard nor marked, and a silent skip
      * is worse than a wrong mark. Backwards is what he asked for, and backwards is what this does.
      */
-    /** The tap path: the page knows surah and ayah, the tracker knows the ayah's position in the loaded mushaf. */
+    /**
+     * Tap path. Tapping a word BEFORE the current word in the same ayah starts after that word (keeps it and
+     * everything before, clears after, resumes at the next word). Tapping the current word still re-recites it.
+     */
     fun startFreshFromWordAt(surah: Int, ayah: Int, localWordIndex: Int) {
         val index = state.value.allAyahs.indexOfFirst { it.surah == surah && it.ayah == ayah }
-        if (index >= 0) startFreshFromWord(index, localWordIndex)
+        if (index < 0) return
+        val tracker = progressTracker
+        val current = tracker?.currentWordInAyah ?: 0
+        val word = localWordIndex.coerceIn(0, state.value.allAyahs[index].words.lastIndex)
+        if (index == state.value.currentAyahIndex && word < current) startAfterWord(index, word)
+        else startFreshFromWord(index, localWordIndex)
+    }
+
+    /**
+     * Keep [localWordIndex] and everything before it, clear the rest of the ayah, and resume at the next word.
+     * Unlike [startFreshFromWord] the chosen word is not re-recited; it is the anchor. A pending correction is
+     * cancelled, and errors at/after the anchor are dropped.
+     */
+    fun startAfterWordAt(surah: Int, ayah: Int, localWordIndex: Int) {
+        val index = state.value.allAyahs.indexOfFirst { it.surah == surah && it.ayah == ayah }
+        if (index >= 0) startAfterWord(index, localWordIndex)
+    }
+
+    fun startAfterWord(ayahIndex: Int, localWordIndex: Int) {
+        val tracker = progressTracker ?: return
+        val ayah = state.value.allAyahs.getOrNull(ayahIndex) ?: return
+        if (ayah.words.isEmpty()) return
+        if (ayahIndex != state.value.currentAyahIndex) {
+            state.value = state.value.copy(notice = "يمكن البدء بعد كلمة داخل نفس الآية الحالية فقط.")
+            return
+        }
+        val word = localWordIndex.coerceIn(0, ayah.words.lastIndex)
+        if (word >= tracker.currentWordInAyah) {
+            state.value = state.value.copy(notice = "لا يمكن البدء بعد كلمة بعد الموضع الحالي؛ اختر كلمة قبلها.")
+            return
+        }
+        val wasListening = state.value.listening
+        // Cancel any correction/wait; the passage after the anchor is about to become unsaid.
+        referenceAudioPlayer.stop()
+        activeCorrection = null
+        correctionWasListening = false
+        correctionSoundActive = false
+        tracker.startAfterWord(ayahIndex, word)
+        correctedErrorStore.dropFrom(ayah.surah, ayah.ayah, word + 1)
+        if (wasListening) {
+            recognitionGeneration++
+            onlineSession?.stop(); onlineSession = null
+        }
+        val currentAyah = tracker.currentAyah
+        val currentWord = tracker.currentWordInAyah
+        val nextText = state.value.allAyahs.getOrNull(currentAyah)?.words?.getOrNull(currentWord)?.text.orEmpty()
+        state.value = state.value.copy(
+            listening = wasListening,
+            correctionPlaying = false,
+            correctionPhase = CorrectionPhase.LISTENING,
+            correctionMessage = null,
+            correctionAyahIndex = -1,
+            correctionFirstWordInAyah = -1,
+            currentAyahIndex = currentAyah,
+            currentWordInAyah = currentWord,
+            currentWordIndex = tracker.globalWordIndex(currentAyah, currentWord) ?: -1,
+            currentSpokenWord = null,
+            currentSpokenWordIndex = -1,
+            rawTranscript = "",
+            transcript = "",
+            recitationCursor = tracker.globalWordIndex(currentAyah, currentWord) ?: 0,
+            correctedErrors = correctedErrorStore.list(),
+            notice = "يبدأ التسميع بعد «${ayah.words[word].text}»؛ الكلمة التالية: ${nextText.ifBlank { "—" }}.",
+        )
+        if (wasListening && !writingModeActive) startRecognitionSession()
     }
 
     fun startFreshFromWord(ayahIndex: Int, localWordIndex: Int) {

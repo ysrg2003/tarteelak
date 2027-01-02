@@ -122,6 +122,12 @@ jobs:
         with:
           name: quran-offline-debug-apk
           path: app/build/outputs/apk/offline/debug/app-offline-debug.apk
+      - name: Upload offline release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-offline-release-apk
+          path: app/build/outputs/apk/offline/release/app-offline-release.apk
+          if-no-files-found: error
       - name: Test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -10,8 +10,9 @@ Android app for reading the Quran (Uthmani text from a Word-derived canonical as
 reciting it with conservative word-order correction. Kotlin + Jetpack Compose, minSdk 26,
 compileSdk/targetSdk 35, package `com.example.quranoffline` in source; the published build overrides
 the id to `com.tarteelak` via `RECLONE_APP_ID`. Two Gradle flavors: `online` (published; text, layout,
-timings and pronunciation are local; audio and system ASR need the network) and `offline` (two audio
-manifests only — no audio files in the repo and no Quran Lab key, so it uses system speech).
+timings and pronunciation are local; audio and system ASR need the network) and `offline` (two audio manifests
+only — no audio files in the repo; it carries the Quran Lab key from git-ignored local.properties/CI and defaults
+to the on-device engine after one model download).
 
 The screen renders `line.text` from the canonical asset. It never substitutes recognition output for
 canonical text, and it never ships Quran-PNG/quran.com images.
@@ -46,29 +47,34 @@ external source tree and are not part of a default build.
   gap-aware correction windows.
 - `Local*Store`, `SaveMarks`, `Khatma*`, `LocalBackup`, `LogExport` — persistence/export.
 - `quranlab/` — optional on-device engine (`ModelManager`, `QuranLabSession`, `TakeWindow`,
-  `PhonemeFollower`, `FeedbackEngine`, `EnginePreference`, `SessionGuard`). Selectable in settings;
-  default is system speech; its findings are computed but not shown (`FindingGate.FINDINGS_TO_PAGE`
-  is `false`).
+  `PhonemeFollower`, `FeedbackEngine`, `EnginePreference`, `SessionGuard`). The offline flavor defaults to it;
+  it runs the calibrated engine on the finished take, calls `reportRecited` with the take's range, and its findings
+  reach the page (`FindingGate.FINDINGS_TO_PAGE` is `true`; the learner sees a count/correction via `FindingPolicy`).
 
 ## Invariants (do not break)
 
 1. Canonical text is authoritative for display; raw ASR text is never replaced by it before judgement.
 2. No tajweed/madd judgement in the system-ASR path. The on-device engine has madd/gemination/qalqalah
-   data, but its findings are gated off in this build — do not describe the app as correcting tajweed.
+   data, runs on the finished take in the offline build, and its findings reach the page; the app may describe itself
+   as providing conservative word/tajweed correction (count/correction, not class names).
 3. Opening Basmala is standalone and never mixed into the ayah list; a skipped middle word leaves
    later words `UNCERTAIN` behind a correction barrier.
 4. One open engine session per model (`SessionGuard`); never ask for a second while one is open.
 5. The app never bundles QUL/Tarteel timing data or restricted audio; the offline flavor has no audio
-   in git and no Quran Lab key.
+   in git (audio manifests only) but carries the Quran Lab key from git-ignored local.properties/CI and runs the
+   on-device engine.
 6. No secrets in the repo; signing material and content keys come from environment/CI secrets.
 
 ## CI and licensing
 
 - CI has an `offline-apk` job: `:app:testOfflineDebugUnitTest`, offline debug + release assembly, and content
   checks (no audio, `NPL-1.3.txt` and `CREDITS.md` present). The online release also asserts the NPL notice.
-- `ai.quranlab:tajweedformer:4.1.2` is a common dependency because `quranlab/` is in `main`; `offline` has no
-  key/model and never starts the engine. The NPL-1.3 text is bundled in both flavors and credited in CREDITS/NOTICE.
-- The `QuranViewModel` stale comment was replaced; the finding display remains gated by `FindingGate` by design.
+- `ai.quranlab:tajweedformer:4.1.2` is a common dependency because `quranlab/` is in `main`; `offline` carries
+  the key and defaults to the on-device engine; `online` has no key and uses system speech. The CI offline job gets
+  `QURANLAB_KEY` and the release keystore, builds/tests offline, and prints the release signing certificate (registered
+  on the key). The NPL-1.3 text is bundled in both flavors and credited in CREDITS/NOTICE.
+- The finding display is on (`FindingGate.FINDINGS_TO_PAGE = true`); the engine and `reportRecited` are wired in
+  `QuranLabSession.kt`. Device/live-run evidence is deferred (no arm64 device/development key in this session).
 
 ## Agent protocol
 

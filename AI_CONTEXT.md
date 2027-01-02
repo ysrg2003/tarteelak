@@ -1,6 +1,6 @@
 # AI_CONTEXT — Quran Memorization Online / Offline
 
-> **تحديث 2027-01-02 (HEAD `52e6d1a8`، الإصدار 1.0.75 / versionCode 115):** هذا الملف محدَّث بالكامل تقريباً. المنشور هو `online` فقط (`com.tarteelak`)، ومجلد `offline` لا يحمل ملفات صوت ولا مفتاح Quran Lab. محرّك Quran Lab على الجهاز **مُنفَّذ ومُتاح اختيارياً** وليس مقترحاً: `data/quranlab/` مع `ModelManager`/`QuranLabSession`/`TakeWindow`/`FeedbackEngine`، واختبارات تتضمن متجهات المحرّك. لكن الحكم المحكَّم **مُعطَّل عن الظهور** في هذا البناء (`FindingGate.FINDINGS_TO_PAGE = false`)، والافتراضي ما زال `SYSTEM_SPEECH`. المرجع الأحدث: `docs/ARCHITECTURE.md` (لقطة على HEAD) و`docs/CODE_REFERENCE.md` (فهرس مكمّل يغطي كل ملف). لم يُعِد بناء 1.0.75 في هذه الجولة، فأرقام APK/SHA في §10 آخر قياسات قبل الإصدار وليست من 1.0.75.
+> **تحديث 2027-01-02 (HEAD `52e6d1a8`، الإصدار 1.0.75 / versionCode 115):** هذا الملف محدَّث بالكامل تقريباً. المنشور هو `online` (`com.tarteelak`)، والنسخة `offline` بناء حقيقي يحمل مفتاح Quran Lab من local.properties/CI ويشغّل المحرّك افتراضياً. محرّك Quran Lab على الجهاز **مُنفَّذ وموصول** وليس اختيارياً فقط: `data/quranlab/` مع `ModelManager`/`QuranLabSession`/`TakeWindow`/`FeedbackEngine`، واختبارات تتضمن متجهات المحرّك. لكن الحكم المحكَّم **مُعطَّل عن الظهور** في هذا البناء (`FindingGate.FINDINGS_TO_PAGE = false`)، والافتراضي ما زال `SYSTEM_SPEECH`. المرجع الأحدث: `docs/ARCHITECTURE.md` (لقطة على HEAD) و`docs/CODE_REFERENCE.md` (فهرس مكمّل يغطي كل ملف). لم يُعِد بناء 1.0.75 في هذه الجولة، فأرقام APK/SHA في §10 آخر قياسات قبل الإصدار وليست من 1.0.75.
 
 ## 1. الهوية والحدود
 
@@ -76,7 +76,7 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 
 `PronunciationReference.load()` يقرأ `quran/pronunciation_reference.json`، وليس Word JSON. هذا asset التفصيلي يحتوي 6236 صفاً وحقولاً مثل `spoken`, `spokenTokens`, `maddPositions`, وحقول audio-word linkage. هو expected reference مشتق build-time، وليس ناتج SpeechRecognizer. النتيجة الخام من provider تبقى في `RecognitionUpdate.Text.providerText`/`value` ولا تُستبدل بهذه الطبقة قبل الحكم.
 
-### 5.3 محرّك Quran Lab على الجهاز (مُنفَّذ، واختياري)
+### 5.3 محرّك Quran Lab على الجهاز (مُنفَّذ، افتراضي في offline، وموصول بالعرض وreportRecited)
 
 ليس مقترحاً: الكود موجود في `data/quranlab/` ويُستدعى من `QuranViewModel`، ومفتاحه يُقرأ عبر `QuranLabKey.value`: في فلب `online` من `BuildConfig.QURANLAB_KEY`، وفي فلب `offline` نص فارغ. الاختيار في الإعدادات ← «محرّك التسميع»، والافتراضي `SYSTEM_SPEECH`؛ المواصفة اقترحت جعل «على الجهاز» الافتراضي بعد بوابات §12، لكن هذا القلب لم يُصنع.
 

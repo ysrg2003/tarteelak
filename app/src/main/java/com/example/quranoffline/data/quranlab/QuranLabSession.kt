@@ -292,9 +292,11 @@ class QuranLabSession(
                 val freshTokens = tokens.copyOfRange(freshFrom, tokens.size)
                 if (freshTokens.isNotEmpty()) {
                     recentTokens = recentTokens + freshTokens
-                    // About three seconds of speech: long enough for the longest ordinary word to be complete, short
-                    // enough that the buffer does not reach back into recitation he is not restarting from.
-                    if (recentTokens.size > 400) recentTokens = recentTokens.copyOfRange(recentTokens.size - 400, recentTokens.size)
+                    // The window is the whole current ayah, not a time budget: he may restart from its first word, and
+                    // a long ayah may need more tokens than a short one. The buffer is reset on every ayah change, so
+                    // it can never pull words from the previous ayah into the search.
+                    val ayahTokenBudget = units.wordCount * 16
+                    if (recentTokens.size > ayahTokenBudget) recentTokens = recentTokens.copyOfRange(recentTokens.size - ayahTokenBudget, recentTokens.size)
                 }
                 if (tokens.isNotEmpty()) lastTokens = tokens
                 // The tracker is the only cursor. If it has moved to another ayah, this session follows it before a

@@ -2122,7 +2122,9 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         if (shouldResume && request != null) {
             // He starts again from the anchor as if he had begun there: the words from it to the end of the ayah are
             // hidden and unmarked, so nothing he has not said yet carries a mark from the attempt before.
-            progressTracker?.startFreshFrom(request.ayahIndex, resumeAnchorFor(request))
+            // Reopen the corrected word itself: resuming after it leaves the corrected word behind the cursor,
+            // so continuing immediately would read it as an extra/missing instead of accepting the correction.
+            progressTracker?.startFreshFrom(request.ayahIndex, request.localWordIndex)
             state.value = state.value.copy(
                 listening = true,
                 correctionPlaying = false,
@@ -2141,13 +2143,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private fun trackerGlobalIndex(request: CorrectionRequest): Int =
         progressTracker?.globalWordIndex(request.ayahIndex, resumeAnchorFor(request)) ?: -1
 
-    private fun resumeAnchorFor(request: CorrectionRequest): Int = when (state.value.correctionSettings.resumePosition) {
-        ResumePosition.AYAH_START -> 0
-        // A correction is answered by repeating the word itself; resuming after it would leave the corrected word
-        // behind the cursor, so it never gets accepted.
-        ResumePosition.FIRST_ERROR -> request.localWordIndex
-        ResumePosition.WORD_AFTER_ERROR -> request.localWordIndex
-    }
+    private fun resumeAnchorFor(request: CorrectionRequest): Int = request.localWordIndex
 
     private fun correctionMessage(request: CorrectionRequest): String {
         val ayah = state.value.allAyahs.getOrNull(request.ayahIndex)

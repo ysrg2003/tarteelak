@@ -294,7 +294,7 @@ class QuranLabSession(
                     recentTokens = recentTokens + freshTokens
                     // About three seconds of speech: long enough for the longest ordinary word to be complete, short
                     // enough that the buffer does not reach back into recitation he is not restarting from.
-                    if (recentTokens.size > 96) recentTokens = recentTokens.copyOfRange(recentTokens.size - 96, recentTokens.size)
+                    if (recentTokens.size > 400) recentTokens = recentTokens.copyOfRange(recentTokens.size - 400, recentTokens.size)
                 }
                 if (tokens.isNotEmpty()) lastTokens = tokens
                 // The tracker is the only cursor. If it has moved to another ayah, this session follows it before a

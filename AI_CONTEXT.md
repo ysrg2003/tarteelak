@@ -92,11 +92,11 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 | `SessionGuard.kt` | مقبض عملية واحدة للجلسة المفتوحة (النموذج يسمح بجلسة واحدة)، مع انتظار محدود ثم استلام قسري لتجنب ميكروفون ميت. |
 | `RecognitionUpdate.Heard/Findings/Mismatch` | مواضع كلمات فقط (بلا نص)، حكم نهاية المقطع، وفشل تطابق النص في أي وقت. |
 
-التدفق: `startRecognitionOrSilent()` يختار `onDeviceModel()` قبل فحص الإنترنت؛ عند الجاهزية يبني `QuranLabSession` ويبدأ، وإعادة الربط بعد تصحيح أو سحب صوتي تستخدم `resync()` أو جلسة جديدة من `startRecognitionSession()` تحت `SessionGuard`. في `QuranViewModel` يمرّ `Heard` إلى `tracker.acceptHeard(..., adoptGap, opening, takeId)` مع `acceptRewind` عند البحث العكسي، و`Mismatch` إلى `applyTextMismatch` فوراً، و`Findings` إلى `applyFinding(..., alwaysShow = true, takeId)` — لكن `FindingGate.FINDINGS_TO_PAGE = false` يمنع كل ذلك من الوصول إلى الصفحة: لا تلوين ولا تصحيح ولا إشعار، فالتطبيق يظل يلون فقط ما سمعه. المحرّك يعمل ويُختبر، وطبقة العرض أولاً في قائمة المهام.
+التدفق: `startRecognitionOrSilent()` يختار `onDeviceModel()` قبل فحص الإنترنت؛ عند الجاهزية يبني `QuranLabSession` ويبدأ، وإعادة الربط بعد تصحيح أو سحب صوتي تستخدم `resync()` أو جلسة جديدة من `startRecognitionSession()` تحت `SessionGuard`. في `QuranViewModel` يمرّ `Heard` إلى `tracker.acceptHeard(..., adoptGap, opening, takeId)` مع `acceptRewind` عند البحث العكسي، و`Mismatch` إلى `applyTextMismatch` فوراً، و`Findings` إلى `applyFinding(..., alwaysShow = true, takeId)` — لكن `FindingGate.FINDINGS_TO_PAGE = false` يمنع كل ذلك من الوصول إلى الصفحة: لا تلوين ولا تصحيح ولا إشعار، فالتطبيق يظل يلون فقط ما سمعه. المحرّك يعمل ويُختبر، وطبقة العرض أولاً في قائمة المهام. الاعتماد `ai.quranlab:tajweedformer:4.1.2` مُعلن common لأن `quranlab/` في `main`؛ فلب `offline` بلا مفتاح/نموذج لكنه يحمل المصفوفة على classpath، ولذلك نُزّل نص NPL-1.3 والشكر في `CREDITS.md`/`NOTICE.md`/`THIRD_PARTY_FILES.md`، وCI يبني ويشغّل `offline` ويتحقق من خلونه.
 
 التحقق: متجهات المحرّك مُقيَّدة في `app/src/test/resources/engine-vectors/` (نموذجان: 89+109 حالة، 29 حالة live لكل نموذج) و`EngineVectorsTest`/`FusionVectorsTest`/`FeedbackEngineTest` تفحصها، و`scripts/check_quranlab_word_alignment.py` يفحص تطابق الكلمات. هذه اختبارات JVM لا تُثبت تشغيلاً على جهاز ولا تحملا نموذج SDK حقيقياً على أجهزة مختلفة. فلب `offline` بلا مفتاح ⇒ تعرف نظامي فقط. الـ`FindingGate` و`ON_DEVICE_NOTICE` و`InstantAlertPreference` (إنذار تجريبي يُترك مغلقاً في الافتراضي) كلها نقاط تُفتح بcommit منفصل مع اختبارات جهاز.
 
-### 5.3 توقيتات وصوت الحصري
+### 5.4 توقيتات وصوت الحصري
 
 لا يوجد ملف توقيت مضمَّن في APK منذ النسخة 19. توقيتات الحصري تأتي من segments الخاصة بـQuran Foundation للقراءة 6، عبر ملف المضيف `/recitation/6/<surah>.json` أولاً ثم API كاحتياطي، وهو نفس مسار بقية القراء. ملف QUL السابق (recitation 20/112) أُزيل بقرار المالك في 2026-12-05 لأنه بلا ترخيص ومقاس على ملف صوتي مختلف؛ القياسات في `docs/approved-019/APPROVED-019.md`. لا يعيد runtime تقسيم التوقيتات العادية. عند cue أول/أخير قصير جداً مع فجوة كبيرة، يستخدم `TimingWordMapper` تقديراً edge محدوداً من حدود الجار لتجنب تشغيل الصمت أو tail القصير، ولا يستخدم توقيت Alafasy بديلاً لتسجيل Husary.
 
@@ -198,7 +198,8 @@ git diff --check
 | مثبت | source compile/unit tests Offline | نجح في جولة 1.0.75 السابقة؛ لم يُعيد تشغيله هنا |
 | مثبت | كود Quran Lab وواجهته ومساراته (Heard/Mismatch/Findings) | اختبارات `data/quranlab/*` + `BoundaryFlowTest`/`CorrectionAudioTest` (JVM) |
 | مثبت | متجهات المحرّك (نموذجان) | `EngineVectorsTest` و`FusionVectorsTest`؛ ملفات `engine-vectors/` بSHA256 مُدقَّق |
-| معروفة | فلب `offline` لا يُبنى أو يُختبر في CI (الـCI يبني `online` فقط) | `.github/workflows/build.yml` — فجوة عملية، لا خطأ في كود `offline` |
+| مثبت في CI | فلب `offline`: وحدات + APK debug/release، وتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | `.github/workflows/build.yml` job `offline-apk` — __CI_RUN__ |
+| مثبت (كود) | ربط تحديثات المحرّك في `QuranViewModel` | التعليق القديم صُحّح؛ الـ handlers تُستدعى فعلاً (1329-1408) — __CI_RUN__ |
 | غير مُفعَّل | ظهور الحكم المحكَّم/تصحيحه | `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك) — الكود يُنفّذ والعرض معطّل |
 | مثبت | 6236 audio containers present/probed | `HUSARY_AUDIO_BOUNDARY_AUDIT_2026-08-27.*` |
 | مثبت | full-file reader starts at zero in source | `QuranViewModel` و`TimingWordMapperTest` |

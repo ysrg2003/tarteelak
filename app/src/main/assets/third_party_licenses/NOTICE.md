@@ -6,7 +6,8 @@ This app is free. It is not affiliated with or endorsed by Quran Foundation, KFG
 - Fonts: the KFGQPC font is embedded unmodified in the app and only as part of the app. It is not offered separately.
 - Quran text, layout and pronunciation reference files bundled in the app were prepared from KFGQPC Madinah Mushaf data. The text is not altered. Keeping these files is the app owner's decision.
 - Tanzil metadata: Creative Commons Attribution 3.0.
-- Libraries: Apache License 2.0.
+- Libraries: Apache License 2.0, except the Quran Lab TajweedFormer SDK (`ai.quranlab:tajweedformer:4.1.2`), which is under the Quran-Lab No-Profit License 1.3 (NPL-1.3); see CREDITS.md and `NPL-1.3.txt`.
+- On-device engine: the optional Quran Lab mode uses the TajweedFormer SDK under NPL-1.3. It is off by default; the `offline` build carries no key/model and never starts it. The app itself bundles no speech model.
 - Voice recitation uses the Android system speech recognizer. The app does not bundle any speech model.
 - Speech matching forms are built inside the app from the plain (imlaei) spelling it fetches from its own content server, which gets it from Quran Foundation through Content Sync. They are used for comparison only, are never displayed, and no table of them is bundled or published.
 - The app bundles no audio file. Reminders use the system notification sound.

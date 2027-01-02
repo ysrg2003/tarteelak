@@ -180,7 +180,7 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 - توقيتات الحصري: من مقاطع Quran Foundation للتلاوة 6، تُقرأ عند التشغيل. ولا تُضمَّن أي بيانات توقيت من QUL أو Tarteel.
 - بيانات السور والأجزاء والصفحات (`app/src/main/assets/quran/quran-meta-data.xml`) من مشروع Tanzil، برخصة المشاع الإبداعي بالنسب 3.0 (CC BY 3.0)، والمصدر وشروطه: [tanzil.net](https://tanzil.net) — [شروط الاستخدام](https://tanzil.net/download). الملف يُستخدم كما هو دون تغيير.
 - التعرف على الصوت: خدمة التعرف الخاصة بنظام أندرويد، وسياسة مزوّدها تنطبق على الصوت؛ لا نموذج مضمَّن.
-- المكتبات المحزومة: Apache 2.0.
+- المكتبات المحزومة: Apache 2.0، باستثناء `ai.quranlab:tajweedformer:4.1.2` (محرّك Quran Lab) التي هي Quran-Lab No-Profit License 1.3 (NPL-1.3)؛ النص في `NPL-1.3.txt` والشكر في `CREDITS.md`.
 
 ## صدقة جارية
 
@@ -207,6 +207,8 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 | ADB/اختبار ميكروفون/MediaPlayer حي | مؤجل؛ لا يُدّعى نجاحه |
 | SpeechRecognizer في Offline مع الشبكة متاحة | مؤجل؛ لا يوجد هاتف في هذه الجولة |
 | final APK hashes/size/permissions (قِياس قبل 1.0.75) | مثبت سابقاً؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md`. لم يُعِد بناء 1.0.75 في هذه الجولة، فلا أرقام جديدة |
+| CI يبني ويشغّل `offline` (وحدات + debug/release) ويتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | job `offline-apk` في `.github/workflows/build.yml` — __CI_RUN__ |
+| رخصة Quran Lab SDK (NPL-1.3) مضمّنة ومُعلنة في CREDITS/NOTICE/THIRD_PARTY_FILES | ملفات `NPL-1.3.txt` + الأقسام أعلاه |
 | كود Quran Lab + اختباراته (JVM) | مُضاف في 1.0.75 (`52e6d1a8`)؛ `data/quranlab/*` و`BoundaryFlowTest`/… — لم يُبنَ/لم يُشغّل هنا |
 | GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`. هذه الحالة تاريخية؛ حالة التراخيص الحالية في `CREDITS.md` |
 

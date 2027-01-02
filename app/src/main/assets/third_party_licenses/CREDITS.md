@@ -58,7 +58,7 @@ Voice recitation uses the Android system speech recognizer (SpeechRecognizer). T
 Designed by the app owner with an AI tool. The icon is not restricted to this app: it may be changed and reused. Like the app and the whole repository, it is given as sadaqah jariyah (ongoing charity). This is about the icon only; Quran content, fonts and recordings stay under their owners' terms.
 
 ## Libraries | المكتبات
-All libraries packaged in the app are licensed under the Apache License 2.0 (full text: LICENSE-APACHE-2.0.txt). Checked from the libraries' own published metadata (POM files) on 2026-12-01:
+Most libraries packaged in the app are licensed under the Apache License 2.0 (full text: LICENSE-APACHE-2.0.txt). One exception is the Quran Lab TajweedFormer SDK, licensed under the Quran-Lab No-Profit License 1.3 (NPL-1.3; full text: NPL-1.3.txt), credited below. Checked from the libraries' own published metadata (POM files) on 2026-12-01:
 - androidx.activity:activity 1.10.0
 - androidx.activity:activity-compose 1.10.0
 - androidx.activity:activity-ktx 1.10.0
@@ -158,3 +158,15 @@ All libraries packaged in the app are licensed under the Apache License 2.0 (ful
 - org.jetbrains.kotlinx:kotlinx-coroutines-core 1.7.3
 - org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.7.3
 - org.jetbrains:annotations 23.0.0
+
+### Quran Lab / TajweedFormer (NPL-1.3)
+
+- `ai.quranlab:tajweedformer:4.1.2` — on-device TajweedFormer engine used by the optional Quran Lab mode
+  (`data/quranlab/`). Copyright (c) 2026 Muno459 / Quran-Lab. Source: https://github.com/Quran-Lab/tajweedformer-android
+  (docs: https://sdk.quranlab.ai). License: Quran-Lab No-Profit License 1.3 (NPL-1.3); full text in `NPL-1.3.txt`.
+  The license is non-commercial and revocable, and it restricts use of the Work and its Outputs (no training other
+  models, no bulk/server-side inference without approval). The app uses the engine only for on-device recitation
+  feedback and does not use the Work or its Outputs to train another model.
+- The dependency is declared in the common `dependencies` block because `data/quranlab/` lives in `main`; the
+  `offline` variant compiles those sources but carries no key/model and never starts the engine. The same notice
+  and license apply to its classpath.

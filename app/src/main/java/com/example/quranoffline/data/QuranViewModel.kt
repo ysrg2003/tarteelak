@@ -17,6 +17,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The setup screen's entrance animation ends at about 1.45 s; the line-fit pass starts after it so the motion stays smooth. */
 private const val SETUP_ANIMATION_MS = 1_600L
@@ -196,6 +198,16 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     )
     val uiState: State<QuranUiState> = state
 
+    init {
+        // Offline build: start the one-time model download/prefetch at first launch, not at the first recitation.
+        // The engine card shows the progress; a stored learner choice still wins once set.
+        if (BuildConfig.ONDEVICE_ENGINE_DEFAULT) {
+            viewModelScope.launch {
+                runCatching { com.example.quranoffline.data.quranlab.ModelManager.prepare(getApplication()) }
+            }
+        }
+    }
+
     private var layoutWatchStarted = false
 
     /** Auto-installs quran.com's page/line layout on first launch with internet, and swaps layouts when idle. */
@@ -318,6 +330,38 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     /** Prepare the on-device model; `allowMetered` only after the learner's own agreement. */
     fun downloadModel(allowMetered: Boolean = false) {
         viewModelScope.launch { com.example.quranoffline.data.quranlab.ModelManager.prepare(getApplication(), allowMetered) }
+    }
+
+    /**
+     * Debug only (BuildConfig.DEBUG): play the model's first sample clip through the SDK and log what it heard plus
+     * client.diagnose() under the tag QuranLab. Used by the sample-clip run with no microphone; release builds have
+     * no hook.
+     */
+    fun runSampleClip() {
+        if (!BuildConfig.DEBUG) return
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            runCatching { com.example.quranoffline.data.quranlab.ModelManager.prepare(app) }
+            val model = withTimeoutOrNull(5 * 60_000L) {
+                val ready = com.example.quranoffline.data.quranlab.ModelManager.state
+                    .first { it is com.example.quranoffline.data.quranlab.ModelState.Ready }
+                if (ready is com.example.quranoffline.data.quranlab.ModelState.Ready) ready.model else null
+            }
+            if (model == null) {
+                android.util.Log.i("QuranLab", "SAMPLE_CLIP_FAILED=no_ready_model")
+                return@launch
+            }
+            val clip = model.sampleClips.firstOrNull()
+            if (clip == null) {
+                android.util.Log.i("QuranLab", "SAMPLE_CLIP_FAILED=no_sample_clip")
+                return@launch
+            }
+            val session = model.listen(clip)
+            var finalText = ""
+            session.chunks.collect { chunk -> if (chunk.decoded.isFinal) finalText = chunk.decoded.text }
+            val diag = com.example.quranoffline.data.quranlab.ModelManager.client(app)?.diagnose()?.toJson() ?: "{}"
+            android.util.Log.i("QuranLab", "SAMPLE_CLIP_TEXT=$finalText\nDIAG=$diag")
+        }
     }
 
     /** The experimental per-word alert. Off by default; changing it never touches a session already running. */
@@ -1324,8 +1368,8 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         when (update) {
             RecognitionUpdate.Started -> Unit
             // The on-device engine's updates are wired here: Heard -> tracker.acceptHeard/acceptRewind,
-            // Mismatch -> applyTextMismatch, Findings -> applyFinding. Whether findings reach the page is
-            // controlled separately by FindingGate.FINDINGS_TO_PAGE (off in this build).
+            // Mismatch -> applyTextMismatch, Findings -> applyFinding. QuranLabSession runs the calibrated
+            // engine on the finished take, and FindingGate.FINDINGS_TO_PAGE is on, so findings reach the page.
             is RecognitionUpdate.Heard -> {
                 // The on-device engine's words. No transcript exists on this path, so none is invented: the tracker is
                 // told which words were heard and nothing else.

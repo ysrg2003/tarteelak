@@ -9,7 +9,7 @@
 | `data/quranlab/` (الوحدات، المتابع، محرّك الحكم، قارئ المعايرة) + دوال المتتبّع | **مكتوب ومُدمج** في `QuranViewModel`؛ `Heard`/`Mismatch`/`Findings` تُستقبل وتُطبَّق (مع قناة العرض المعطّلة) |
 | الاعتماد `ai.quranlab:tajweedformer:4.1.2` | مُضاف في `app/build.gradle.kts`، ومفتاحه `BuildConfig.QURANLAB_KEY` (فلب `online` فقط) |
 | متجهات المحرّك | **مُختبرة**: `EngineVectorsTest`/`FusionVectorsTest` تقرأ `app/src/test/resources/engine-vectors/` (نموذجان: 89+109 حالة، 29 حالة live لكل نموذج) |
-| طبقة العرض/التصحيح | **موجودة في الكود** لكن `FindingGate.FINDINGS_TO_PAGE = false` (قرار المالك): لا تلوين/تصحيح/إشعار من الملاحظات |
+| طبقة العرض/التصحيح | **موجودة وموصولة**: `FindingGate.FINDINGS_TO_PAGE = true`، و`QuranLabSession` يشغّل المحرّك بعد نهاية التلاوة ويرسل `Findings`، و`reportRecited` بنطاق التلاوة. العرض عدّاد/تصحيح عبر `FindingPolicy` (لا أسماء فئات) |
 | الافتراضي | `SYSTEM_SPEECH`؛ المواصفة اقترح «على الجهاز» ولم يُقلَّب |
 | بناء جهاز/تشغيل حقيقي | **لم يُنجز** في هذه الجولة (docs-only)؛ اختبارات JVM فقط، ولا يثبت ذلك تشغيل SDK على جهاز |
 
@@ -59,7 +59,7 @@ env:
 | `CalibrationJson.kt` | العتبات من `model.calibration.json` |
 | `RecitationProgressTracker` | `acceptHeard` و`applyFinding` و`currentResult` |
 
-المحرّك يغطي الآن `words()` (قراءة الكلمة)، `madd()`، والبدائل عبر `SiteClass` (بما فيها القلقه/التضعيف)؛ ما تبقّى هو **العرض** وربطه بالتصحيح، وهذا معطّل الآن بواسطة `FindingGate`.
+المحرّك يغطي الآن `words()` (قراءة الكلمة)، `madd()`، والبدائل عبر `SiteClass` (بما فيها القلقه/التضعيف)؛ والرصد/العرض/ربط التصحيح موصول الآن عبر `QuranLabSession` و`FindingGate` (على) و`FindingPolicy`. الباقي: تجربة الجهاز/live check وربط نطاق `reportRecited` في التشغيل الفعلي.
 
 **تحقّق:** `./gradlew :app:testOnlineDebugUnitTest`
 

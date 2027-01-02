@@ -36,11 +36,10 @@ object FindingPolicy {
 /**
  * Whether the calibrated check's findings reach the page.
  *
- * Off in this build, by the owner's instruction: the only thing that colours a word is whether the app heard the word
- * he said. The check still runs, its rules are still tested, and everything it produces is still carried in the update;
- * nothing is drawn from it, no correction is queued for it and no notice is shown for it. Turning this back on is the
- * whole of bringing the verdict layer back.
+ * On: QuranLabSession runs the calibrated engine on the finished take, and FindingPolicy turns the result into the
+ * learner-facing notice/correction. The engine's vectors pass in the project's tests; the learner sees the app's
+ * count/correction, not the engine's internal class names. Turning this off stops the page from using the findings.
  */
 object FindingGate {
-    const val FINDINGS_TO_PAGE: Boolean = false
+    const val FINDINGS_TO_PAGE: Boolean = true
 }

@@ -4,7 +4,7 @@
 
 ## ما هذا المشروع؟
 
-هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد في Gradle نكهتان، `online` و`offline`، وكلتاهما تستخدم Android `SpeechRecognizer` افتراضياً للتسميع الصوتي، مع محرّك Quran Lab على الجهاز اختيارياً في `online` (بلا إنترنت بعد تنزيل النموذج مرة واحدة). النكهة المنشورة هي `online`، وإصدار المستودع الحالي 1.0.75 / versionCode 115، بلا صوت مضمَّن؛ حزمة البناء تستخدم `com.tarteelak`. أما `offline` فلم يبق لها في المستودع إلا الاسم: مجلد أصولها `app/src/offline/assets/quran/audio/` يحمل ملفَي manifest فقط، ولا توجد ملفات صوت في المستودع، فكل ما تحت هذا العنوان عن بناء Offline تاريخي.
+هذا تطبيق Android عربي لقراءة المصحف بالنص العثماني المحفوظ من ملف Word المرجعي، ولحفظ وتسميع الآيات مع تصحيح محافظ على ترتيب الكلمات. العرض لا يستخدم صور المصحف داخل APK؛ بل يعرض `line.text` من Word مع خط KFGQPC المضمّن في المشروع. توجد في Gradle نكهتان، `online` و`offline`. النسخة `offline` تعمل افتراضياً بمحرّك Quran Lab على الجهاز بعد تنزيل النموذج مرة واحدة (بلا إنترنت للتسميع بعد ذلك)، والنسخة `online` تستخدم Android `SpeechRecognizer`، ومحرّك Quran Lab اختياري فيها. النسخة المنشورة هي `online`، وإصدار المستودع الحالي 1.0.75 / versionCode 115، بلا صوت مضمَّن؛ حزمة البناء تستخدم `com.tarteelak`. أما `offline` فبناء حقيقي في المستودع: يحمل مفتاح Quran Lab من `local.properties` (git-ignored) أو secret الـ CI، ويشغّل المحرّك افتراضياً، ويصوغ النتائج من المحرّك بعد التلاوة، ويتصل بـ `reportRecited` بنطاق التلاوة. مجلد أصولها `app/src/offline/assets/quran/audio/` يحمل ملفَي manifest فقط، ولا توجد ملفات صوت مصدرية في المستودع؛ فالتسميع يعتمد على صوت المتعلم، وليس على صوت مصحف مضمّن.
 
 > **مهم:** التطبيق مجاني، ولا يُباع، وبلا إعلانات. بيان التراخيص الكامل لما هو مضمَّن وما يُطلب من الشبكة في [`app/src/main/assets/third_party_licenses/CREDITS.md`](app/src/main/assets/third_party_licenses/CREDITS.md)، ونسخة عامة منه: https://tarteelak-site.vercel.app/licences.html . لا تُضمَّن أي بيانات توقيت من QUL أو Tarteel. ولا توجد موافقة مكتوبة من مجمع الملك فهد لخط KFGQPC أو لنص المصحف: يُعتمد على نص الرخصة داخل ملف الخط، وعلى أن التطبيق مجاني ولا يُباع.
 
@@ -218,3 +218,14 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 [2]: https://developer.android.com/reference/android/speech/SpeechRecognizer "Android SpeechRecognizer"
 [3]: https://github.com/GovarJabbar/Quran-PNG/tree/master "Quran-PNG external reference"
 [4]: https://github.com/quran/quran.com-images/tree/master "quran.com-images external reference"
+
+
+## إعداد Quran Lab على الجهاز (offline)
+
+- المفتاح: `QURANLAB_KEY` في `local.properties` (git-ignored) أو secret `QURANLAB_KEY` في GitHub Actions؛ يُقرأ في `app/build.gradle.kts` إلى `BuildConfig.QURANLAB_KEY`، ولا يُلتزم في المستودع. المفتاح مسجّل على حزمة `com.tarteelak.offline` فقط.
+- الافتراضي: النسخة `offline` تبدأ بمحرّك Quran Lab على الجهاز (`ONDEVICE_ENGINE_DEFAULT=true`)، وتنزّل النموذج (حوالي 55.5 MB) عند أول تشغيل، ثم تعمل بلا إنترنت. النسخة `online` بلا مفتاح وبافتراض system speech.
+- النتائج: `QuranLabSession` يشغّل المحرّك المُوثّق بعد نهاية التلاوة (`FeedbackEngine`/vectors في `app/src/test/resources/engine-vectors`)، ويُرسل النتائج للصفحة، ويتصل بـ `reportRecited` بنطاق التلاوة. أظهر التطبيق عدّاً/تصحيحاً، لا أسماء فئات المحرّك.
+- المشاركة: لا يوجد `sharing.setOn(false)`؛ الـ SDK يطرح على كل متعلم اختيار مشاركة تسجيله، والاختيار له.
+- التشخيص: في build debug فقط، ابدأ النشاط بـ `--ez quranlab_sample true` ليُشغّل أول sample clip ويكتب النص النهائي و`client.diagnose()` تحت وسم `QuranLab`.
+- البناء/CI: job `offline-apk` يبني ويشترك النسخة debug/release ويشغّل الاختبارات ويعرض بصمة توقيع release من `signingReport`. التوقيع المسجّل في مفتاح Quran Lab هو صحة release CI.
+- التشغيل الفعلي: لم يُشغَّل على جهاز/محاكي في هذه الجلسة؛ الخطوة التالية هي تشغيل النسخة debug على جهاز arm64 بالمفتاح production (أو محاكي x86_64 بـ development key) وقراءة سجل `QuranLab`. البناء والاختبارات خضراء.

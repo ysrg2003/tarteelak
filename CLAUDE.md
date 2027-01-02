@@ -74,7 +74,8 @@ external source tree and are not part of a default build.
   `QURANLAB_KEY` and the release keystore, builds/tests offline, and prints the release signing certificate (registered
   on the key). The NPL-1.3 text is bundled in both flavors and credited in CREDITS/NOTICE.
 - The finding display is on (`FindingGate.FINDINGS_TO_PAGE = true`); the engine and `reportRecited` are wired in
-  `QuranLabSession.kt`. Device/live-run evidence is deferred (no arm64 device/development key in this session).
+  `QuranLabSession.kt`. Release device run succeeded: offline release, model download completed, engine works;
+  `/v1/setup/check` registered ok/verified true; sdk 4.1.2 current.
 
 ## Agent protocol
 

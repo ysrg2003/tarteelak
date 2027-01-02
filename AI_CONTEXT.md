@@ -206,7 +206,7 @@ git diff --check
 | مثبت | omitted middle basmala word barrier | `OpeningBasmalaProgressTrackerTest` |
 | مثبت | legal warning/internal-only wording | `app/src/main/assets/third_party_licenses/NOTICE.md` و`docs/source-lock.md` |
 | deferred | ADB/hardware Online basmala and full-ayah test | لا يوجد جهاز ظاهر في هذه الجولة |
-| deferred | Offline voice flow على هاتف متوافق مع Internet متاح لـSpeechRecognizer وتشغيل M4A محلي | لا يوجد device/provider run |
+| verified (release device run) | Offline voice flow على هاتف متوافق مع Internet متاح لـSpeechRecognizer وتشغيل M4A محلي | release device run: model download/engine works; `/v1/setup/check` registered ok/verified true; sdk 4.1.2 current |
 | deferred | full linguistic listening/ASR audit of all 6236 files | metadata audit + two controlled samples فقط |
 | مثبت سابقاً (قبل 1.0.75) | final APK permissions/content/size/SHA | `docs/VERIFICATION_MATRIX.md` و`docs/RELEASE_NOTES_2026-08-27.md`؛ Online 23,415,576 bytes وOffline 1,300,252,702 bytes |
 | مثبت سابقاً | Git object audit ورفع المرشح السابق | `docs/GIT_OBJECT_AUDIT_2026-08-27.md` وGitHub Release؛ بعد commit الجديد يجب إعادة الفحص قبل push |

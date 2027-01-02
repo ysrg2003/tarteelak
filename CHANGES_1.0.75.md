@@ -22,12 +22,14 @@
 - `:app:testOfflineDebugUnitTest` passed in the green run (the build would fail otherwise).
 - Portal: key `ورد — حفظ وتسميع القرآن, Android, production` registered for `com.tarteelak.offline`;
   signing digest `e4c456fc…ff5e` (CI release), 512 icon uploaded, declaration stored.
-- Not run: device/emulator launch, App Attest/registration, sample clip, live engine check. The app is not published yet.
+- Offline release APK built/uploaded in CI run 53290140950 (main, commit 9647ae5) as `quran-offline-release-apk`.
+- Device run with the release APK: model download completed (~55.5 MB), engine works; `/v1/setup/check`
+  registered ok (`android:com.tarteelak.offline`), `verified: true`, sdk 4.1.2 current. The app is not published yet.
 
 ## Left for you
 
-- Run the debug build on an arm64 phone with the production key, or an x86_64 emulator with a development key, then
-  read the `QuranLab` log / first-launch registration. The check waits for the first launch.
+- Release device run is done (see Verification). Remaining: Play App Signing certificate if the app is on Play;
+  declare real daily users/minutes/hours if you have them; publish (needs your consent).
 - If the app is on Google Play, add the Play App Signing certificate (only the developer can read it) beside the CI
   release digest.
 - Declare daily users/minutes/expected hours only if you have real numbers (not estimated here).

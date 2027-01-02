@@ -209,7 +209,7 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 | final APK hashes/size/permissions (قِياس قبل 1.0.75) | مثبت سابقاً؛ Online `23,415,576` bytes وOffline `1,300,252,702` bytes؛ التفاصيل في `docs/APK_CONTENT_AUDIT_2026-08-27.md`. لم يُعِد بناء 1.0.75 في هذه الجولة، فلا أرقام جديدة |
 | CI يبني ويشغّل `offline` (وحدات + debug/release) ويتحقق من خلونه بلا صوت ومع NPL-1.3/CREDITS | job `offline-apk` في `.github/workflows/build.yml` — [CI run 53271024263](https://github.com/ysrg2003/tarteelak/actions/runs/53271024263) (all jobs green; offline debug APK 30,976,627 bytes / SHA-256 `81ddecc220d04eda8b59f07f57acc64469ebf03839d37a768d222ae697e80db0`) |
 | رخصة Quran Lab SDK (NPL-1.3) مضمّنة ومُعلنة في CREDITS/NOTICE/THIRD_PARTY_FILES | ملفات `NPL-1.3.txt` + الأقسام أعلاه |
-| كود Quran Lab + اختباراته (JVM) | مُضاف في 1.0.75 (`52e6d1a8`)؛ `data/quranlab/*` و`BoundaryFlowTest`/… — لم يُبنَ/لم يُشغّل هنا |
+| كود Quran Lab + اختباراته (JVM) | مُضاف في 1.0.75 (`52e6d1a8`)؛ `data/quranlab/*` و`BoundaryFlowTest`/… — بُني واختبر في CI؛ تشغيل release على جهاز (النموذج/المحرك/التسجيل) |
 | GitHub push وRelease للإصلاح التصحيحي | تم النشر على [quran-v1-writing-mode-fix](https://github.com/ysrg2003/quran-memorization-online/releases/tag/quran-v1-writing-mode-fix) كـprerelease؛ لا يستبدل `quran-v1` أو `quran-v1-postfix` أو `quran-v1-writing-mode`. هذه الحالة تاريخية؛ حالة التراخيص الحالية في `CREDITS.md` |
 
 ## مراجع
@@ -228,4 +228,4 @@ git rev-list --objects --all > /tmp/quran-reachable-objects.txt
 - المشاركة: لا يوجد `sharing.setOn(false)`؛ الـ SDK يطرح على كل متعلم اختيار مشاركة تسجيله، والاختيار له.
 - التشخيص: في build debug فقط، ابدأ النشاط بـ `--ez quranlab_sample true` ليُشغّل أول sample clip ويكتب النص النهائي و`client.diagnose()` تحت وسم `QuranLab`.
 - البناء/CI: job `offline-apk` يبني ويشترك النسخة debug/release ويشغّل الاختبارات ويعرض بصمة توقيع release من `signingReport`. التوقيع المسجّل في مفتاح Quran Lab هو صحة release CI.
-- التشغيل الفعلي: لم يُشغَّل على جهاز/محاكي في هذه الجلسة؛ الخطوة التالية هي تشغيل النسخة debug على جهاز arm64 بالمفتاح production (أو محاكي x86_64 بـ development key) وقراءة سجل `QuranLab`. البناء والاختبارات خضراء.
+- التشغيل الفعلي: شُغّل على جهاز بـ release `offline`؛ النموذج نزّل (~55.5 MB) والمحرّك شغّل؛ `/v1/setup/check` registered ok (`android:com.tarteelak.offline`) و`verified: true`، وSDK 4.1.2 حالي. التطبيق مش منشور على سوق بعد.

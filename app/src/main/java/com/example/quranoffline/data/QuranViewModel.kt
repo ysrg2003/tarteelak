@@ -343,9 +343,9 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             val app = getApplication<Application>()
             runCatching { com.example.quranoffline.data.quranlab.ModelManager.prepare(app) }
             val model = withTimeoutOrNull(5 * 60_000L) {
-                com.example.quranoffline.data.quranlab.ModelManager.state
+                val ready = com.example.quranoffline.data.quranlab.ModelManager.state
                     .first { it is com.example.quranoffline.data.quranlab.ModelState.Ready }
-                    .model
+                if (ready is com.example.quranoffline.data.quranlab.ModelState.Ready) ready.model else null
             }
             if (model == null) {
                 android.util.Log.i("QuranLab", "SAMPLE_CLIP_FAILED=no_ready_model")

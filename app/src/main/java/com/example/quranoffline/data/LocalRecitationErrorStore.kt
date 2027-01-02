@@ -116,6 +116,17 @@ class LocalRecitationErrorStore(private val context: Context) {
         preferences.edit().remove(key).apply()
     }
 
+    /**
+     * Drops the corrections recorded for one ayah at or after [fromWord]. He is starting that passage again, so the page
+     * is about to show those words as unsaid and the History screen and the exported report must not keep describing
+     * them as corrected. Called at the moment of the restart, because the tracker's own list is handed out and cleared on
+     * every accepted update - by the time a restart happens the entries only exist here.
+     */
+    fun dropFrom(surah: Int, ayah: Int, fromWord: Int) {
+        val kept = list().filterNot { it.surah == surah && it.ayah == ayah && it.localWordIndex >= fromWord }
+        preferences.edit().putString(key, CorrectedRecitationErrorCodec.encode(kept)).apply()
+    }
+
     /** User switch: when off, no new mistakes are logged (existing entries stay until cleared). Default on. */
     var enabled: Boolean
         get() = preferences.getBoolean("enabled", true)

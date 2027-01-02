@@ -70,6 +70,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
@@ -105,6 +107,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,6 +121,7 @@ import com.example.quranoffline.data.QuranAyahMetadata
 import com.example.quranoffline.data.QuranViewModel
 import com.example.quranoffline.data.CorrectionPhase
 import com.example.quranoffline.data.CorrectionSettings
+import com.example.quranoffline.data.RecitationEngine
 import com.example.quranoffline.data.ResumePosition
 import com.example.quranoffline.data.RecitationInputMode
 import com.example.quranoffline.data.WordStatus
@@ -435,6 +439,10 @@ private fun QuranOfflineApp(
             onModeChange = viewModel::setMode, onDownload = viewModel::downloadCurrentSurah, onDeleteDownload = viewModel::deleteCurrentSurah,
             onUpdateCorrectionSettings = viewModel::updateCorrectionSettings, onResetCorrectionSettings = viewModel::resetCorrectionSettings,
             onShowLegalNotices = { showLegalNotices = true },
+            onEngineChange = viewModel::setEngine,
+            onDownloadModel = { metered -> viewModel.downloadModel(metered) },
+            onDeleteModel = { viewModel.deleteModel() },
+            onInstantAlertChange = viewModel::setInstantAlert,
             startSection = settingsStartSection, onStartSectionUsed = { settingsStartSection = null },
         )
         if (showWordPackPrompt) AlertDialog(
@@ -853,6 +861,137 @@ private fun ResumePosition.label(): String = when (this) {
     ResumePosition.WORD_AFTER_ERROR -> "من أول خطأ"
 }
 
+/**
+ * The recitation engine row: the learner's choice, the model's state, and the size the SDK actually reports.
+ *
+ * Laid out defensively, because nobody will have looked at it before it ships: one column, no fixed heights, every
+ * line wraps instead of being cut, the state line and its button stacked rather than side by side, and only
+ * start/end padding so it is right-to-left safe.
+ */
+@Composable
+private fun RecitationEngineCard(
+    state: com.example.quranoffline.data.QuranUiState,
+    onEngineChange: (RecitationEngine) -> Unit,
+    onInstantAlertChange: (Boolean) -> Unit,
+    onDownloadModel: (Boolean) -> Unit,
+    onDeleteModel: () -> Unit,
+) {
+    val modelState by com.example.quranoffline.data.quranlab.ModelManager.state.collectAsState()
+    val body = Color(0xFF36584B)
+    val quiet = Color(0xFF66736C)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("محرك التسميع", fontWeight = FontWeight.Bold)
+            // The experimental per-word alert. Off unless the learner turns it on, and it says what it costs.
+            val alertContext = androidx.compose.ui.platform.LocalContext.current
+            var instantAlert by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.example.quranoffline.data.quranlab.InstantAlertPreference.get(alertContext)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("تنبيه فوري (تجريبي)", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "يحكم بعد كل كلمة بدل نهاية المقطع. هذا الوضع يولّد إنذارات كاذبة على الكلام الصحيح؛ اتركه مغلقًا إلا للتجربة.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = quiet,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Switch(checked = instantAlert, onCheckedChange = { instantAlert = it; onInstantAlertChange(it) })
+            }
+            listOf(
+                RecitationEngine.QURANLAB_ON_DEVICE to "التسميع على الجهاز (Quran Lab): يعمل بلا إنترنت بعد تنزيل النموذج مرة واحدة.",
+                RecitationEngine.SYSTEM_SPEECH to "التعرّف الصوتي للنظام: يعمل دائمًا، ويحتاج اتصالًا بالإنترنت أثناء التسميع.",
+            ).forEach { (engine, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onEngineChange(engine) }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    RadioButton(selected = state.engine == engine, onClick = { onEngineChange(engine) })
+                    Text(
+                        label,
+                        color = body,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp).align(Alignment.CenterVertically),
+                    )
+                }
+            }
+            when (val m = modelState) {
+                com.example.quranoffline.data.quranlab.ModelState.Absent -> {
+                    StateLine("النموذج غير منزَّل بعد. يُنزَّل مرة واحدة من Quran Lab، وبعدها يعمل التسميع على الجهاز بلا إنترنت. لا يعمل بلا إنترنت قبل أن يكتمل التنزيل.", quiet)
+                    StackedButton("تنزيل النموذج") { onDownloadModel(false) }
+                }
+                com.example.quranoffline.data.quranlab.ModelState.AwaitingConsent -> {
+                    StateLine("التنزيل يحتاج اتصالًا. لا نُنزّل عبر اتصال مدفوع من غير إذنك، والتسميع يعمل الآن بمحرك النظام.", quiet)
+                    StackedButton("أوافق على التنزيل عبر الاتصال الحالي") { onDownloadModel(true) }
+                }
+                is com.example.quranoffline.data.quranlab.ModelState.Downloading -> {
+                    val total = m.total
+                    if (total > 0) {
+                        val done = com.example.quranoffline.data.quranlab.ModelMessages.megabytes(m.done)
+                        val all = com.example.quranoffline.data.quranlab.ModelMessages.megabytes(total)
+                        StateLine("يُنزَّل الآن: $done من $all ميجابايت. حتى يكتمل، التسميع يعمل بمحرك النظام.", quiet)
+                        LinearProgressIndicator(
+                            progress = { (m.done.toFloat() / total).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        StateLine("يُنزَّل الآن. حتى يكتمل، التسميع يعمل بمحرك النظام.", quiet)
+                    }
+                }
+                is com.example.quranoffline.data.quranlab.ModelState.Ready -> {
+                    val size = com.example.quranoffline.data.quranlab.ModelManager.installedBytes(context)
+                    val sizeLine = if (size > 0) " حجمه على الجهاز: " + com.example.quranoffline.data.quranlab.ModelMessages.megabytes(size) + " ميجابايت." else ""
+                    StateLine("النموذج منزَّل، والتسميع يعمل على الجهاز بلا إنترنت.$sizeLine", quiet)
+                    StackedButton("حذف النموذج من الجهاز") { onDeleteModel() }
+                }
+                is com.example.quranoffline.data.quranlab.ModelState.Failed -> {
+                    // The SDK's code stays in the diagnostic record; the learner reads a sentence, in Arabic.
+                    StateLine(com.example.quranoffline.data.quranlab.ModelMessages.failureLine(m.code, m.needs), quiet)
+                    StackedButton("إعادة المحاولة") { onDownloadModel(false) }
+                }
+                com.example.quranoffline.data.quranlab.ModelState.Unsupported -> {
+                    StateLine("هذا الجهاز لا يدعم التسميع على الجهاز، والتسميع يعمل بمحرك النظام.", quiet)
+                }
+            }
+        }
+    }
+}
+
+/** One state line: full width, wraps however long the state's wording is, never cut short. */
+@Composable
+private fun StateLine(text: String, color: Color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        textAlign = TextAlign.Right,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** A button under its own state line, never beside it. */
+@Composable
+private fun StackedButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label, textAlign = TextAlign.Center) }
+}
+
+/** What leaves the phone and what does not, in plain Arabic, with nothing softened. */
+@Composable
+private fun PrivacyCard() {
+    val heading = Color(0xFF123F35)
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("الخصوصية في التسميع على الجهاز", fontWeight = FontWeight.Bold, color = heading)
+            Text("النموذج: يُنزَّل نموذج التسميع مرة واحدة من Quran Lab، وبعد التنزيل يعمل التسميع داخل الهاتف بلا إنترنت. لا يعمل بلا إنترنت قبل أن يكتمل التنزيل.", color = Color(0xFF36584B), textAlign = TextAlign.Right, lineHeight = 26.sp)
+            Text("مشاركة التلاوة: لا نطلب منك مشاركة تلاوتك، ولا تظهر أي شاشة تطلب ذلك في التطبيق.", color = Color(0xFF36584B), textAlign = TextAlign.Right, lineHeight = 26.sp)
+            Text("ما يخرج من الهاتف رغم ذلك: مكوّن Quran Lab يرسل إحصاءات عن تشغيله وتقارير أعطال. لا يمكن إيقاف هذا الإرسال في هذا الإصدار، ولا يوجد مفتاح له في الإعدادات. نكتبها صريحة بدل أن ندعك تظن أن شيئًا لا يخرج.", color = Color(0xFF36584B), textAlign = TextAlign.Right, lineHeight = 26.sp)
+            Text("ما لا نفعله: لا نطلب اسمك ولا بريدك ولا رقمك لاستخدام التسميع، ولا ننشئ لك حسابًا.", color = Color(0xFF36584B), textAlign = TextAlign.Right, lineHeight = 26.sp)
+            Text("للأطفال: لو استخدم التطبيق طفل، فما ينطبق عليه هو ما ورد أعلاه بالكامل: تنزيل مرة واحدة، ولا مشاركة للتلاوة، وإحصاءات المكوّن تُرسَل ولا تُوقف في هذا الإصدار. لا نطلب من الطفل شيئًا عن نفسه.", color = Color(0xFF36584B), textAlign = TextAlign.Right, lineHeight = 26.sp)
+        }
+    }
+}
+
 @Composable
 private fun EngineCard() {
     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -877,7 +1016,7 @@ private fun OnlineAssetCard(
             if (BuildConfig.OFFLINE_DISTRIBUTION) {
                 Text("قواعد البيانات والتوقيتات وأصوات الحصري مضمّنة داخل هذا الإصدار. لا تحتاج قراءة الصوت إلى الشبكة، لكن التسميع عبر Android SpeechRecognizer يحتاج الإنترنت.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
             } else {
-                Text("هذا إصدار Online؛ النص والتوقيتات داخل التطبيق، والصوت يُبث من الإنترنت عند الحاجة ولا يحتوي محرك تسميع Offline.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
+                Text("هذا إصدار Online؛ النص والتوقيتات داخل التطبيق، والصوت يُبث من الإنترنت عند الحاجة. ومحرك التسميع على الجهاز متاح من إعدادات «محرك التسميع»، ويحتاج تنزيل النموذج مرة واحدة.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF66736C))
             }
         }
     }
@@ -926,10 +1065,14 @@ internal fun AyahBlock(
     onSetStart: (Int, Int, Int, Boolean) -> Unit,
     onMemorizeFromHere: (Int, Int) -> Unit,
     onStartAfterOpening: (Int, Int, Int) -> Unit = { _, _, _ -> },
+    /** A tap on a word of the ayah being recited: start a fresh take from that word. */
+    onStartFromWord: (Int, Int, Int) -> Unit = { _, _, _ -> },
     onPlayAyah: (Int, Int) -> Unit,
     onPlayBasmala: (Int) -> Unit,
     onReadFromHere: (Int, Int) -> Unit,
     onPlainTap: (() -> Unit)? = null,
+    /** The ayah the recitation is in. It is marked, so the eye stays on it; the page around it is untouched. */
+    focused: Boolean = false,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val appCtx = androidx.compose.ui.platform.LocalContext.current
@@ -937,7 +1080,10 @@ internal fun AyahBlock(
     val openingBasmala = if (ayah.ayah == 1) com.example.quranoffline.data.QuranPresentation.openingBasmalaForSurah(ayah.surah) else null
     Column(
         verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onPlainTap?.invoke() }, onLongClick = { menuExpanded = true }),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (focused) Modifier.border(1.5.dp, Color(0xFF5CB889), RoundedCornerShape(10.dp)) else Modifier)
+            .combinedClickable(onClick = { onPlainTap?.invoke() }, onLongClick = { menuExpanded = true }),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("﴿${ayah.ayah}﴾", color = Color(0xFFB6844A), style = MaterialTheme.typography.labelMedium)
@@ -967,10 +1113,18 @@ internal fun AyahBlock(
                             val revealed = wordEvaluation?.observed != null
                             val isCurrent = listening && openingBasmalaWordIndex == index && currentSpokenWord != null
                             val background = Color(com.example.quranoffline.data.WordDisplayRules.background(status, isCurrent))
-                            val mode = com.example.quranoffline.data.WordDisplayRules.shown(hidden, onlySpoken, status, revealed, isCurrent)
+                            val mode = com.example.quranoffline.data.WordDisplayRules.shown(
+                        hidden = hidden,
+                        onlySpoken = onlySpoken,
+                        status = status,
+                        revealed = revealed,
+                        isCurrent = isCurrent,
+                        openingUnheard = wordEvaluation?.openingUnheard == true,
+                    )
                             if (mode == com.example.quranoffline.data.WordDisplayRules.Shown.HIDDEN) return@forEachIndexed
                             val shownText = when (mode) {
                                 com.example.quranoffline.data.WordDisplayRules.Shown.CORRECT_WORD -> wordText
+                                com.example.quranoffline.data.WordDisplayRules.Shown.UNCERTAIN_WORD -> wordText
                                 com.example.quranoffline.data.WordDisplayRules.Shown.CURRENT_SPOKEN -> currentSpokenWord.orEmpty()
                                 else -> "•"
                             }
@@ -1000,17 +1154,36 @@ internal fun AyahBlock(
                     val revealed = wordEvaluation?.observed != null
                     val isCurrent = listening && globalIndex == currentSpokenWordIndex && !currentSpokenWord.isNullOrBlank()
                     val background = Color(com.example.quranoffline.data.WordDisplayRules.background(status, isCurrent))
-                    val mode = com.example.quranoffline.data.WordDisplayRules.shown(hidden, onlySpoken, status, revealed, isCurrent)
+                    val mode = com.example.quranoffline.data.WordDisplayRules.shown(
+                        hidden = hidden,
+                        onlySpoken = onlySpoken,
+                        status = status,
+                        revealed = revealed,
+                        isCurrent = isCurrent,
+                        openingUnheard = wordEvaluation?.openingUnheard == true,
+                    )
                     if (mode == com.example.quranoffline.data.WordDisplayRules.Shown.HIDDEN) return@forEachIndexed
                     val shownText = when (mode) {
                         com.example.quranoffline.data.WordDisplayRules.Shown.CORRECT_WORD -> word.text
+                        com.example.quranoffline.data.WordDisplayRules.Shown.UNCERTAIN_WORD -> word.text
                         com.example.quranoffline.data.WordDisplayRules.Shown.CURRENT_SPOKEN -> currentSpokenWord.orEmpty()
                         else -> "•"
                     }
-                    Surface(color = background, shape = RoundedCornerShape(8.dp)) {
+                    Surface(
+                        color = background,
+                        shape = RoundedCornerShape(8.dp),
+                        // Only while listening, and only in the ayah being recited: a tap on a word must not move a
+                        // recitation that is not running, nor one in another ayah.
+                        modifier = Modifier.clickable(enabled = focused && listening) {
+                            onStartFromWord(ayah.surah, ayah.ayah, index)
+                        },
+                    ) {
                         Text(
                             text = QuranTextPresentation.annotatedCached(shownText),
-                            color = if (status != null || isCurrent) Color(0xFF183D33) else LocalAppearance.current.readerText,
+                            // The word that was never heard is drawn in the reader's own colour: the uncertain style is
+                            // its background, and colouring the letters would say more than we know.
+                            color = if (mode == com.example.quranoffline.data.WordDisplayRules.Shown.UNCERTAIN_WORD) LocalAppearance.current.readerText
+                            else if (status != null || isCurrent) Color(0xFF183D33) else LocalAppearance.current.readerText,
                             style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         )
@@ -2002,6 +2175,10 @@ private fun SettingsScreen(
     onUpdateCorrectionSettings: ((CorrectionSettings) -> CorrectionSettings) -> Unit,
     onResetCorrectionSettings: () -> Unit,
     onShowLegalNotices: () -> Unit,
+    onEngineChange: (RecitationEngine) -> Unit,
+    onDownloadModel: (Boolean) -> Unit,
+    onDeleteModel: () -> Unit,
+    onInstantAlertChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     wordSectionRequest: Boolean = false,
 ) {
@@ -2031,6 +2208,15 @@ private fun SettingsScreen(
             }
             2 -> item { QuranComLayoutSettingsCard() }
             3 -> {
+                item {
+                    RecitationEngineCard(
+                        state = state,
+                        onEngineChange = onEngineChange,
+                        onInstantAlertChange = onInstantAlertChange,
+                        onDownloadModel = onDownloadModel,
+                        onDeleteModel = onDeleteModel,
+                    )
+                }
                 item { EngineCard() }
             }
             4 -> {
@@ -2041,6 +2227,7 @@ private fun SettingsScreen(
                 item { OnlineAssetCard(state, onModeChange, onDownload, onDeleteDownload) }
             }
             else -> {
+                item { PrivacyCard() }
                 item {
                     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2081,7 +2268,7 @@ private fun SettingsScreen(
                         "تلاوات الآيات: تُبث أو تُنزَّل من مضيفات Quran Foundation مباشرة (verses.quran.com، mirrors.quranicaudio.com، audio.qurancdn.com). التطبيق لا يستضيف الصوت ولا يعيد توزيعه، والحق في التسجيلات للقراء ولناشريهم.",
                         "القراء: الحصري (مرتل ومعلِّم)، العفاسي، السديس، الشريم، الشاطري، الرفاعي، الطبلاوي، عبد الباسط (مرتل ومجوَّد)، المنشاوي (مرتل ومجوَّد).",
                         "صوت الكلمات: من Quran Foundation، ويُنزَّل على جهازك عند اختياره.",
-                        "توقيت الكلمات المستخدم في التصحيح: من Quran Foundation. وللحصري وحده ملف توقيت مضمَّن في التطبيق، مبني من Quranic Universal Library (qul.tarteel.ai)، وليس من محتوى Quran Foundation.",
+                        "توقيت الكلمات المستخدم في التصحيح: من Quran Foundation، ويُنزَّل على جهازك عند الحاجة. لا يوجد ملف توقيت صوتي مضمَّن في التطبيق.",
                         "مرجع النطق والكلمات الذي يقارن به التطبيق تلاوتك: ملفات مبنية من بيانات مصحف المدينة لمجمع الملك فهد.",
                         "توقيتات الكلمات في مرجع النطق: من quran-align لصاحبه Collin Fair، برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)، مع إعادة ربط مقاطعه بكلمات التطبيق وتسوية ست آيات.",
                         "التفاسير: التفسير الميسر (مجمع الملك فهد)، الجامع لأحكام القرآن للقرطبي، معالم التنزيل للبغوي، التفسير الوسيط للطنطاوي، تفسير القرآن العظيم لابن كثير. تُطلب من Quran Foundation وتُحفظ على جهازك وتُحدَّث كل سبعة أيام.",
@@ -2171,6 +2358,10 @@ private fun SettingsLayer(
     onUpdateCorrectionSettings: ((CorrectionSettings) -> CorrectionSettings) -> Unit,
     onResetCorrectionSettings: () -> Unit,
     onShowLegalNotices: () -> Unit,
+    onEngineChange: (RecitationEngine) -> Unit,
+    onDownloadModel: (Boolean) -> Unit,
+    onDeleteModel: () -> Unit,
+    onInstantAlertChange: (Boolean) -> Unit,
     startSection: Int? = null,
     onStartSectionUsed: () -> Unit = {},
 ) {
@@ -2199,7 +2390,7 @@ private fun SettingsLayer(
                 }
             }
         } else {
-            SettingsScreen(state, sec, onModeChange, onDownload, onDeleteDownload, onUpdateCorrectionSettings, onResetCorrectionSettings, onShowLegalNotices, wordSectionRequest = WordPackPrompt.openWordSection)
+            SettingsScreen(state, sec, onModeChange, onDownload, onDeleteDownload, onUpdateCorrectionSettings, onResetCorrectionSettings, onShowLegalNotices, onEngineChange, onDownloadModel, onDeleteModel, onInstantAlertChange, wordSectionRequest = WordPackPrompt.openWordSection)
         }
     }
 }

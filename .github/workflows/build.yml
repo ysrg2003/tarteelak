@@ -27,6 +27,11 @@ jobs:
         env:
           KS_B64: ${{ secrets.RECLONE_KS_B64 }}
           RECLONE_KS_PASS: ${{ secrets.RECLONE_KS_PASS }}
+          # Without these the build falls back to com.example.quranoffline.apiaudioreclone: a different app id, a
+          # different app name, and an APK that cannot update the one on his phone. Same values as build-main-identity.yml.
+          RECLONE_APP_ID: com.tarteelak
+          RECLONE_ID_SUFFIX: ""
+          RECLONE_APP_LABEL_HEX: d8aad8b1d8aad98ad984d9833a20d8a7d982d8b1d8a320d988d8a7d8b1d8aad98220d988d8b1d8aad984
           # The speech-comparison forms are served by our own content host; without these the build has no
           # base URL and skips the fetch entirely.
           RECLONE_CONTENT_URL: https://quran-content.pages.dev

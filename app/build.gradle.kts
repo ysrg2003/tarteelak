@@ -12,10 +12,15 @@ android {
         applicationId = System.getenv("RECLONE_APP_ID") ?: "com.example.quranoffline"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
+        versionCode = 115
         manifestPlaceholders["appLabel"] = System.getenv("RECLONE_APP_LABEL_HEX")?.let { h -> String(h.chunked(2).map { it.toInt(16).toByte() }.toByteArray(), Charsets.UTF_8) } ?: System.getenv("RECLONE_APP_LABEL") ?: "Quran Memorization Online"
-        versionName = "1.0.12"
+        versionName = "1.0.75"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Phone ABIs only. The vendor's AAR also ships x86_64, which is a development ABI: it would add megabytes he
+        // will never run. arm64-v8a and armeabi-v7a cover the phones this app is installed on.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -50,6 +55,9 @@ android {
             buildConfigField("String", "CONTENT_BASE_URL", "\"" + (System.getenv("RECLONE_CONTENT_URL") ?: "") + "\"")
             // Access key the host checks once enforcement is on. Supplied at build time; never in the repository.
             buildConfigField("String", "CONTENT_KEY", "\"" + (System.getenv("RECLONE_CONTENT_KEY") ?: "") + "\"")
+            // The Quran Lab key: a development key locally, a CI secret for release builds. Empty means the
+            // on-device engine is hidden and the app behaves exactly as it does today (spec section 10).
+            buildConfigField("String", "QURANLAB_KEY", "\"" + (System.getenv("QURANLAB_KEY") ?: "") + "\"")
             // Speech-comparison forms only. The online build uses the same host as everything else.
             buildConfigField("String", "FORMS_BASE_URL", "\"" + (System.getenv("RECLONE_CONTENT_URL") ?: "") + "\"")
             buildConfigField("String", "FORMS_KEY", "\"" + (System.getenv("RECLONE_CONTENT_KEY") ?: "") + "\"")
@@ -103,6 +111,7 @@ dependencies {
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
+    implementation("ai.quranlab:tajweedformer:4.1.2")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")

@@ -205,6 +205,9 @@ internal fun ImmersiveReader(
                     // v23: with a selection the tasmee view shows only the selected ayahs (a copy of the tasmee tab for them).
                     val onlySelected = tasmeeActive && selKeys.isNotEmpty() && state.ayahs.any { (it.surah to it.ayah) in selKeys }
                     val pageKeys = remember(state.ayahs) { state.ayahs.map { it.surah to it.ayah } }
+                    // The ayah the recitation is in, marked while listening so the eye follows it. The page keeps its
+                    // layout: nothing is removed, nothing is re-laid out, only this ayah is outlined.
+                    val focusedAyah = state.allAyahs.getOrNull(state.currentAyahIndex)
                     state.ayahs.forEachIndexed { index, ayah ->
                       if (onlySelected && (ayah.surah to ayah.ayah) !in selKeys) return@forEachIndexed
                       val blockStart = state.pageWordOffset + offsets.getOrElse(index) { 0 }
@@ -226,10 +229,16 @@ internal fun ImmersiveReader(
                             onSetStart = viewModel::setMemorizationStart,
                             onMemorizeFromHere = viewModel::startMemorizationFrom,
                             onStartAfterOpening = viewModel::startMemorizationAfterOpening,
+                            onStartFromWord = viewModel::startFreshFromWordAt,
                             onPlayAyah = viewModel::playAyah,
                             onPlayBasmala = viewModel::playOpeningBasmala,
                             onReadFromHere = viewModel::playFromHere,
                             onPlainTap = { barsVisible = BarsPolicy.afterTap(barsVisible, actionBusy, state.selectedAyahIndices.isEmpty()) },
+                            // The frame marks the ayah the recitation is in, listening or not: it is the only thing
+                            // on the page that says where he is, and a stopped session must not leave the screen
+                            // without it. Tapping a word is still only live while listening.
+                            focused = focusedAyah != null &&
+                                focusedAyah.surah == ayah.surah && focusedAyah.ayah == ayah.ayah,
                         )
                       }
                     }

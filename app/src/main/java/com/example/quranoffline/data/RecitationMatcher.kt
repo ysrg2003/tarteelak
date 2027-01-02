@@ -266,6 +266,12 @@ data class WordEvaluation(
     val expected: String,
     val observed: String?,
     val status: WordStatus,
+    /**
+     * The first word of an ayah whose take began as a handover and whose opening audio was clipped: it was never heard,
+     * so it is not correct, but it must not vanish from the page either. The page draws it in the uncertain style and
+     * never as heard.
+     */
+    val openingUnheard: Boolean = false,
 )
 
 data class RecitationEvaluation(

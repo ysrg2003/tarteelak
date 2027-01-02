@@ -12,6 +12,13 @@
 
 ودليل كامل لتشغيل خادم محتوى خاص بك (التخطيط، مهمة المزامنة، جدول التحديث، ربط التطبيق به، ومفتاح الوصول): [docs/CONTENT_SERVER.md](docs/CONTENT_SERVER.md).
 
+## التوثيق الهندسي
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): طبقات التطبيق والعلاقات بينها ودورة التسميع.
+- [docs/CODE_REFERENCE.md](docs/CODE_REFERENCE.md): فهرس كل صنف ودالة ورقم سطرها.
+- [docs/OFFLINE_QURANLAB_IMPLEMENTATION.md](docs/OFFLINE_QURANLAB_IMPLEMENTATION.md): دليل التنفيذ خطوة بخطوة.
+- [docs/OFFLINE_QURANLAB_SPEC.md](docs/OFFLINE_QURANLAB_SPEC.md): **مقترح لم يُنفَّذ بعد** لمحرّك تسميع على الجهاز (Quran Lab) يكون هو الافتراضي.
+
 ## ماذا ستحقق في أول تشغيل؟
 
 بعد بناء APK مناسب، ستظهر صفحات Word الأولى 1–5 سريعاً من preview، ثم يكتمل تحميل النص والتخطيط والتوقيتات في الخلفية. يمكنك فتح السورة، التنقل RTL، إخفاء النص للتسميع، تشغيل الآية/السورة، واستخدام البسملة الافتتاحية كجملة مستقلة. في المنشور (`online`) يحتاج صوت القراءة وSpeechRecognizer إلى الإنترنت. توثيق `offline` أدناه تاريخي: لا صوت مضمَّن في المستودع.
@@ -84,12 +91,6 @@ export ANDROID_SDK_ROOT=/home/ubuntu/tools/android-sdk
 البسملة الافتتاحية مستقلة في جميع السور التي تحتاجها، ولا تُضاف إلى `allAyahs`. الفاتحة لها صفها القرآني الخاص، والتوبة لا تُفتتح ببسملة مستقلة. ينطبق ذلك على الصوت والكتابة؛ `OpeningBasmalaProgressTrackerTest` يثبت أن `بسم الله الرحيم` لا يجعل `الرحيم` صحيحة عند حذف `الرحمان`.
 
 عند تشغيل آية كاملة يبدأ المشغل من offset صفر، لا من أول cue للتوقيت؛ هذا يمنع قص بداية الآية عندما يبدأ أول cue متأخراً. التوقيتات تأتي من مقاطع Quran Foundation للتلاوة المختارة (`WordTimingRepository`)، وتُحفظ مع الصوت المنزَّل، ولا تُضمَّن في التطبيق. تصحيح كلمة منفردة يبقى مقيداً بنافذة التوقيت وبـgap-aware padding لا يتجاوز 120ms داخل الصمت. وإذا كان cue الأول أو الأخير قصيراً جداً وتفصله فجوة كبيرة عن جاره، يستخدم `TimingWordMapper` نافذة تقديرية آمنة من حدود الجار بدلاً من تشغيل صمت أو tail قصير. مدة `MediaPlayer` الفعلية تقيد النهاية إذا اختلفت مدة الملف الصوتي قليلاً عن cue integer. هذا تحسين آلي محدود وليس إثباتاً لاستماع بشري لكل الكلمات.
-
-### ما لا يفحصه التسميع: التجويد والمدود
-
-التسميع في التطبيق يقارن الكلمات وترتيبها فقط، ولا يراعي أحكام التجويد ولا المدود: مدّ الحرف أكثر أو أقل من اللازم لا يُعدّ خطأً، ولا يصدر التطبيق حكمًا تجويديًا.
-
-**In English:** the recitation check compares words and their order only. It does not account for tajweed rules or for madd (elongation): holding a madd longer or shorter than required is not counted as an error, and the app issues no tajweed judgement.
 
 ### وضع التسميع بالكتابة
 

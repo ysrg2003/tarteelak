@@ -9,6 +9,8 @@ data class RecitationProgressInput(
     val segmentCompleted: Boolean,
     /** The recognizer ended an utterance: a trailing token that is only the start of the expected word is judged now (v25.6). */
     val endOfUtterance: Boolean = false,
+    /** Live per-word preview on partial results. Read-only: never changes committed state; the final pass decides. Off by default (opening-basmala tracker, tests). */
+    val livePreview: Boolean = false,
 )
 
 enum class CorrectionKind {
@@ -46,6 +48,8 @@ data class RecitationProgressResult(
     val correctedErrors: List<CorrectedRecitationError> = emptyList(),
     val currentAyahLocked: Boolean = false,
     val transcriptChanged: Boolean,
+    /** Global index of the last word accepted live from a partial result (-1 when none). Not committed. */
+    val liveWordIndex: Int = -1,
 )
 
 /**
@@ -88,6 +92,12 @@ class RecitationProgressTracker(
     private var activeCorrectionKey: String? = null
     private var activeCorrectionGlobalIndex: Int = -1
     private var awaitingResume = false
+    /**
+     * The words skipped over when a take began at a boundary — the lost opening. They stay repeatable: each may be said
+     * once and is marked where it is, without the cursor jumping back to it.
+     */
+    private var gapAyah = -1
+    private val gapWords = HashSet<Int>()
     private var resumeAnchorLocalIndex = 0
     private var lastTranscriptTokens: List<String> = emptyList()
     private var pendingWordPrefix: String? = null
@@ -96,6 +106,16 @@ class RecitationProgressTracker(
     // Consecutive issues counted across recognizer segments, not only inside one segment (v24.6).
     private var consecutiveIssueAyah = -1
     private var consecutiveIssues = 0
+    // Last live preview handed to the UI, so an unchanged partial reuses the same object instead of rebuilding a
+    // 77k-word list on every recognizer partial (about 8 per second while someone is reciting).
+    private var lastPreviewKey: List<Pair<Int, String>> = emptyList()
+    /**
+     * Words cleared by being said again after a conviction. A verdict that arrives afterwards describes audio that still
+     * contains the mistake, so it must not put the red back: a word he has since said correctly does not go red again
+     * from an older attempt.
+     */
+    private val clearedInTake = HashMap<Int, Long>()
+    private var lastPreviewEvaluation: RecitationEvaluation? = null
     private var cachedEvaluation = RecitationEvaluation(
         words = evaluationWords.toList(),
         matched = 0,
@@ -137,6 +157,74 @@ class RecitationProgressTracker(
     }
 
     /** Start a new recitation session from a chosen ayah and discard the prior session judgement. */
+    /**
+     * Start again from a word inside an ayah, as if he had begun there for the first time: every word from that one to
+     * the end of the ayah goes back to uncertain (hidden and unmarked on the page), the cursor is set there, and the gap
+     * memory, the barrier and any active correction are cleared. The words before it keep their marks.
+     */
+    /**
+     * The ayah the recitation is in now. Read by the engine when it decides where the take after a crossing starts: the
+     * tracker has already accepted the words of the next ayah that the crossing take heard, so its word is the one the
+     * next take must begin at, and reading the tracker itself is what keeps that from lagging an update behind.
+     */
+    val currentAyah: Int get() = currentAyahIndex
+
+    /** Set when a take's opening moved the recitation back; the engine has to be reopened at the new word. */
+    private var voiceFreshStart = false
+
+    /** True once per voice fresh start. */
+    fun consumeVoiceFreshStart(): Boolean {
+        val asked = voiceFreshStart
+        voiceFreshStart = false
+        return asked
+    }
+
+    /**
+     * He went back to an earlier word of the ayah he is in, and the engine's own search back over the take's tokens is
+     * what found it. Same effect as a fresh start by voice: everything from that word to the end of the ayah is hidden
+     * and unmarked again, the cursor moves there, and the take is reopened at it.
+     */
+    fun acceptRewind(ayahIndex: Int, localWordIndex: Int): Boolean {
+        if (ayahIndex != currentAyahIndex) return false
+        val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return false
+        if (localWordIndex !in 0 until size || localWordIndex >= nextWordInAyah) return false
+        startFreshFrom(ayahIndex, localWordIndex)
+        voiceFreshStart = true
+        return true
+    }
+
+    fun startFreshFrom(ayahIndex: Int, localWordIndex: Int) {
+        if (ayahIndex !in ayahs.indices) return
+        val size = ayahs[ayahIndex].words.size
+        // Never past the ayah's last word: a fresh start at "one after the last word" would park the cursor outside the
+        // ayah, where the next take has nothing to say and every word reads as already done.
+        val word = localWordIndex.coerceIn(0, (size - 1).coerceAtLeast(0))
+        // A correction he made at or after the word he is starting again from belongs to a passage the page is about to
+        // show as unsaid, so it must not stay in the history or the exported report. The entries carry their word, so
+        // the ones at and after the restart point are dropped with the words themselves.
+        val restartAyah = ayahs[ayahIndex]
+        correctedErrors.removeAll { it.surah == restartAyah.surah && it.ayah == restartAyah.ayah && it.localWordIndex >= word }
+        for (k in word until size) {
+            val global = globalWordIndex(ayahIndex, k) ?: continue
+            setEvaluation(global, WordEvaluation(ayahs[ayahIndex].words[k].text, null, WordStatus.UNCERTAIN))
+            openErrorKinds.remove(global)
+        }
+        currentAyahIndex = ayahIndex
+        nextWordInAyah = word
+        awaitingResume = false
+        // The record of a word cleared by being said again is NOT pruned here. A fresh start reopens the words, and if
+        // the protection went with it, the next verdict from audio that still holds the earlier attempt could convict
+        // the word again - which is the red he could never get rid of.
+        gapAyah = -1
+        gapWords.clear()
+        activeCorrectionKey = null
+        activeCorrectionGlobalIndex = -1
+        committedTokens.clear()
+        lastTranscriptTokens = emptyList()
+        pendingWordPrefix = null
+        stopProcessingSegment = false
+    }
+
     fun startFromAyah(ayahIndex: Int) {
         reset()
         currentAyahIndex = ayahIndex.coerceIn(0, ayahs.lastIndex.coerceAtLeast(0))
@@ -152,11 +240,15 @@ class RecitationProgressTracker(
     /** Prepare a fresh recognizer segment while preserving the current ayah and evaluations. */
     fun resumeFrom(ayahIndex: Int, localWordIndex: Int) {
         currentAyahIndex = ayahIndex.coerceIn(0, ayahs.lastIndex.coerceAtLeast(0))
-        nextWordInAyah = 0
+        // He may start from the word he stopped at, or from any word before it that is already matched — the green
+        // region of this ayah. The anchor is where the recitation is expected to resume, not where it must restart.
+        nextWordInAyah = localWordIndex.coerceIn(0, ayahs.getOrNull(currentAyahIndex)?.words?.size ?: 0)
         resumeAnchorLocalIndex = localWordIndex.coerceAtLeast(0)
         awaitingResume = true
         activeCorrectionKey = null
         activeCorrectionGlobalIndex = -1
+        gapAyah = -1
+        gapWords.clear()
         committedTokens.clear()
         lastTranscriptTokens = emptyList()
         pendingWordPrefix = null
@@ -249,12 +341,47 @@ class RecitationProgressTracker(
             cachedEvaluation = buildEvaluation()
         }
 
+        var shownEvaluation = cachedEvaluation
+        var liveWordIndex = -1
+        if (stable) {
+            lastPreviewKey = emptyList()
+            lastPreviewEvaluation = null
+        }
+        if (!stable && input.livePreview) {
+            val live = previewLiveWords(suffixAfterCommitted(tokens))
+            if (live == lastPreviewKey && live.isNotEmpty()) {
+                shownEvaluation = lastPreviewEvaluation ?: cachedEvaluation
+                liveWordIndex = live.last().first
+                spokenGlobalWordIndex = liveWordIndex
+            } else if (live.isNotEmpty()) {
+                lastPreviewKey = live
+                val shown = ArrayList(cachedEvaluation.words)
+                var gained = 0
+                live.forEach { (global, observed) ->
+                    val old = shown.getOrNull(global) ?: return@forEach
+                    if (old.status == WordStatus.UNCERTAIN) {
+                        shown[global] = WordEvaluation(old.expected, observed, WordStatus.MATCHED)
+                        gained++
+                    }
+                }
+                shownEvaluation = RecitationEvaluation(
+                    words = shown,
+                    matched = cachedEvaluation.matched + gained,
+                    uncertain = cachedEvaluation.uncertain - gained,
+                    missing = cachedEvaluation.missing,
+                    unexpected = cachedEvaluation.unexpected,
+                )
+                lastPreviewEvaluation = shownEvaluation
+                liveWordIndex = live.last().first
+                spokenGlobalWordIndex = liveWordIndex
+            }
+        }
         val spokenWord = rawLastToken(input.transcript)
         val currentGlobal = currentGlobalWordIndex()
         val resolvedErrors = correctedErrors.toList()
         correctedErrors.clear()
         return RecitationProgressResult(
-            evaluation = cachedEvaluation,
+            evaluation = shownEvaluation,
             currentAyahIndex = currentAyahIndex,
             currentWordInAyah = nextWordInAyah,
             currentGlobalWordIndex = currentGlobal,
@@ -264,7 +391,28 @@ class RecitationProgressTracker(
             correctedErrors = resolvedErrors,
             currentAyahLocked = currentAyahHasUnresolvedError(),
             transcriptChanged = changed,
+            liveWordIndex = liveWordIndex,
         )
+    }
+
+    /**
+     * Read-only look-ahead for partial results: the in-order run of expected words (current ayah only, from the
+     * committed position) that the partial tokens match exactly. Stops at the first token that is not the next expected
+     * word, so a live guess can never accept a word the verse does not have there. Touches no committed state.
+     */
+    private fun previewLiveWords(newTokens: List<String>): List<Pair<Int, String>> {
+        if (awaitingResume || pendingWordPrefix != null || muqattaatLeftover.isNotEmpty()) return emptyList()
+        if (currentAyahIndex !in ayahs.indices || currentAyahHasUnresolvedError()) return emptyList()
+        val size = ayahs[currentAyahIndex].words.size
+        val out = ArrayList<Pair<Int, String>>()
+        var local = nextWordInAyah
+        for (token in newTokens) {
+            if (local >= size) break
+            if (!matchesWord(currentAyahIndex, local, token)) break
+            out += (ayahStarts[currentAyahIndex] + local) to token
+            local++
+        }
+        return out
     }
 
     fun globalWordIndex(ayahIndex: Int, localWordIndex: Int): Int? {
@@ -531,6 +679,181 @@ class RecitationProgressTracker(
         byKey.values.map { it.toIntArray() }
     }
 
+    /**
+     * On-device engine: the next expected word was heard. No text is passed, so no canonical word is ever
+     * presented as recognizer output. Returns false when this word is not the one expected now.
+     */
+    fun acceptHeard(ayahIndex: Int, wordIndex: Int, adoptGap: Boolean = false, opening: Boolean = false, takeId: Long = 0L): Boolean {
+        // He went back and said a word that was lost with the boundary. It is marked where it is, once, and the cursor
+        // stays where the recitation had reached: this comes first, because by now the cursor has usually moved on to
+        // the next ayah and the checks below would refuse the word as out of order.
+        if (ayahIndex == gapAyah && wordIndex in gapWords) {
+            gapWords.remove(wordIndex)
+            // Marked in ITS ayah, not in the one the cursor has moved on to: the page shows the word he went back for.
+            val global = globalWordIndex(gapAyah, wordIndex)
+            val text = ayahs.getOrNull(gapAyah)?.words?.getOrNull(wordIndex)?.text
+            if (global != null && text != null) setEvaluation(global, WordEvaluation(text, "", WordStatus.MATCHED))
+            noteMatch()
+            return true
+        }
+        // Nothing of another ayah may move this cursor. A word is published for the ayah the take is in and for no
+        // other, and the ayah changes only when the tracker itself finishes this one (advanceAyah), so a word of the
+        // next ayah arriving here is refused below like any other word out of order.
+        if (ayahIndex != currentAyahIndex) return false
+        // He picked the ayah up from a word behind the cursor: a take that opens at an earlier word of the same ayah is
+        // him going back, not a word out of order. Everything from that word to the end of the ayah goes back to
+        // uncertain and hidden, the cursor moves there, and the rest of the take is judged from it, exactly as if he had
+        // begun there. Gated on the opening: the follower's heard set keeps every word of the take, so a later publish
+        // repeating an earlier word would otherwise drag the cursor backwards in the middle of correct recitation.
+        if (opening && wordIndex < nextWordInAyah) {
+            startFreshFrom(ayahIndex, wordIndex)
+            // The engine is still running the take it was in, and it will judge the rest of the ayah against that take
+            // unless it is reopened. The view model reads this once and restarts it after the callback returns.
+            voiceFreshStart = true
+        }
+        // A take that began at a boundary is not allowed to adopt a word above the cursor any more: that was the door
+        // a skipped word walked through. If the audio of the word he is on was lost with the boundary, the recitation
+        // waits at it - he can see that and say it again - instead of the words after it being marked in its place.
+        val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return false
+        if (wordIndex !in 0 until size) return false
+        // A word behind the cursor that is still red, said again correctly: it is cleared where it is and the cursor
+        // does not move. This is the only word behind the cursor that may be accepted, so it cannot become a second way
+        // past the rule that no word is passed unheard.
+        if (!awaitingResume && wordIndex < nextWordInAyah) {
+            val global = globalWordIndex(ayahIndex, wordIndex) ?: return false
+            // Convicted means the page is showing it red, whatever state the correction slot is in. The open-error
+            // map alone is not enough: a slot that has been cleared leaves the word red, and that is exactly the word
+            // he keeps saying correctly and cannot get rid of.
+            val status = evaluationWords.getOrNull(global)?.status
+            val convicted = openErrorKinds.containsKey(global) ||
+                status == WordStatus.MISSING || status == WordStatus.EXTRA_OR_UNEXPECTED
+            if (!convicted) return false
+            clearedInTake[global] = takeId
+            markMatched(wordIndex, "")
+            clearCorrectionIfResolved(global)
+            return true
+        }
+        if (awaitingResume) {
+            // After a correction, two ways out of the wrong word and both are his: say it again, or start the ayah
+            // again from any word before it. Going back is a fresh start at that word, so everything from it to the
+            // end of the ayah is hidden and unmarked again and the take is judged from there. Past the anchor is still
+            // refused, because those words he has not said yet.
+            if (wordIndex > nextWordInAyah) return false
+            awaitingResume = false
+            if (wordIndex < nextWordInAyah) startFreshFrom(ayahIndex, wordIndex)
+        } else if (wordIndex != nextWordInAyah) return false
+        // He said the word again and it matched: if it was red, it is cleared for good. A verdict that arrives after
+        // this describes audio that still holds the earlier attempt, so it must not put the red back.
+        globalWordIndex(ayahIndex, wordIndex)?.let { global ->
+            if (openErrorKinds.containsKey(global)) {
+                clearedInTake[global] = takeId
+            }
+        }
+        // The owner's rule: a word that matched is green the moment it is heard, and stays that way.
+        markMatched(wordIndex, "")
+        clearCorrectionIfResolved(globalWordIndex(ayahIndex, wordIndex))
+        noteMatch()
+        nextWordInAyah = wordIndex + 1
+        if (nextWordInAyah >= size) advanceAyah()
+        return true
+    }
+
+    /**
+     * On-device engine: a finding after the take ended. It reopens the barrier at that word and returns the
+     * correction to play, or null when automatic correction is off or another correction is active.
+     */
+    fun applyFinding(
+        ayahIndex: Int,
+        wordIndex: Int,
+        observed: String,
+        /**
+         * Show and play the correction for a word the judge convicted, whatever the automatic-correction settings say.
+         * The owner asked for the wrong word to be shaded, its correction written, and the right word played, so on
+         * the on-device path this is the behaviour rather than a setting.
+         */
+        alwaysShow: Boolean = false,
+        /** The take these verdicts came from. A word cleared by being said again in this same take's audio cannot be
+         *  convicted by it; a later take is a new attempt and may convict it. */
+        takeId: Long = 0L,
+    ): CorrectionRequest? {
+        val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return null
+        if (wordIndex !in 0 until size) return null
+        // A word the reciter already got right stays right. The calibrated check runs over a take that can be a fragment
+        // of the ayah, and a fragment reads differently from a whole ayah; its verdict may add a mark, never erase one
+        // the reciter earned by matching the word. This is the owner's rule: what he saw green is the truth of what
+        // happened, and the end of a take does not overwrite it.
+        if (isMatched(ayahIndex, wordIndex)) return null
+        // He has already said this word again, correctly, since it was convicted. A verdict that arrives afterwards
+        // describes audio that still contains the earlier attempt, so it cannot put the red back.
+        globalWordIndex(ayahIndex, wordIndex)?.let { global ->
+            if (clearedInTake[global] == takeId) {
+                return null
+            }
+        }
+        // A verdict may never paint a word ahead of the cursor. The only way he is behind the page is that the cursor
+        // has not caught up, and a red word in front of it reads as the app losing his place. The take that judges that
+        // word properly will raise it again when he gets there.
+        if (ayahIndex == currentAyahIndex && wordIndex > nextWordInAyah) return null
+        if (activeCorrectionKey != null) {
+            // One correction plays at a time, and the slot belongs to the word the page is already on. The verdict still
+            // lands as a mark, so a second bad word is not left looking green — but the cursor and the audio stay with
+            // the first correction.
+            if (ayahIndex == currentAyahIndex && !isMatched(ayahIndex, wordIndex)) markWrong(wordIndex, observed)
+            return null
+        }
+        // A finding is only ever about the ayah he is in. Anything else - a late verdict, or a word of the ayah he
+        // has left - is history: it must not move the cursor, and it must not step it back an ayah.
+        if (ayahIndex != currentAyahIndex) return null
+        currentAyahIndex = ayahIndex
+        nextWordInAyah = wordIndex
+        resetFollowingWordsToUncertain(wordIndex)
+        markWrong(wordIndex, observed)
+        return if (alwaysShow) {
+            correctionFor(CorrectionKind.WRONG_WORD, ayahIndex, wordIndex, observed)
+        } else {
+            correctionForIfEnabled(CorrectionKind.WRONG_WORD, ayahIndex, wordIndex, observed)
+        }
+    }
+
+    /** The word the reciter is on inside the current ayah. Read-only: unlike [currentResult] it changes nothing. */
+    val currentWordInAyah: Int get() = nextWordInAyah
+
+    /**
+     * The text comparison failed at [wordIndex]: the expected word was not what was heard. The word is marked exactly as
+     * a convicted word is, and the correction is returned so the page can shade it and play the right word at once — no
+     * take has to end first. Returns null when the word is not one this ayah has, or when a correction is already active.
+     */
+    fun applyTextMismatch(ayahIndex: Int, wordIndex: Int): CorrectionRequest? {
+        if (ayahIndex !in ayahs.indices) return null
+        val size = ayahs[ayahIndex].words.size
+        if (wordIndex !in 0 until size) return null
+        // Same rule as a finding: a word that already matched is not downgraded by a later verdict about the same word.
+        if (isMatched(ayahIndex, wordIndex)) return null
+        if (activeCorrectionKey != null) return null
+        currentAyahIndex = ayahIndex
+        nextWordInAyah = wordIndex
+        markWrong(wordIndex, "")
+        return correctionFor(CorrectionKind.WRONG_WORD, ayahIndex, wordIndex, "")
+    }
+
+    /** State after [acceptHeard] / [applyFinding], in the same shape [update] returns. */
+    fun currentResult(correction: CorrectionRequest? = null): RecitationProgressResult {
+        val resolved = correctedErrors.toList()
+        correctedErrors.clear()
+        return RecitationProgressResult(
+            evaluation = buildEvaluation(),
+            currentAyahIndex = currentAyahIndex,
+            currentWordInAyah = nextWordInAyah,
+            currentGlobalWordIndex = currentGlobalWordIndex(),
+            spokenWord = null,
+            spokenGlobalWordIndex = -1,
+            correction = correction,
+            correctedErrors = resolved,
+            currentAyahLocked = currentAyahHasUnresolvedError(),
+            transcriptChanged = true,
+        )
+    }
+
     private fun isClearJump(segment: List<String>, segmentIndex: Int): Boolean {
         if (segmentIndex + jumpConfirmationWords > segment.size) return false
         if (currentAyahIndex + 1 !in ayahs.indices) return false
@@ -593,6 +916,12 @@ class RecitationProgressTracker(
             val word = words[global]
             setEvaluation(global, WordEvaluation(word.text, null, WordStatus.UNCERTAIN))
         }
+    }
+
+    /** True when the word is already green: it matched the text and nothing has a right to take that back. */
+    private fun isMatched(ayahIndex: Int, localIndex: Int): Boolean {
+        val global = globalWordIndex(ayahIndex, localIndex) ?: return false
+        return evaluationWords.getOrNull(global)?.status == WordStatus.MATCHED
     }
 
     private fun markWrong(localIndex: Int, observed: String) {
@@ -664,16 +993,22 @@ class RecitationProgressTracker(
         }
     }
 
+    /**
+     * The ayah is over and the cursor moves to the next one, whether or not every word of it is green.
+     *
+     * This used to hold him inside the ayah until every word matched, which is the rule that made a mistake stop the
+     * recitation: one wrong word and he could not go on. The owner's rule is that recitation flows, so the cursor moves
+     * on and the word he got wrong stays red where it is. Nothing is lost by moving on: the marks live in the
+     * evaluation, the earlier ayah is still reachable, and a word he recites correctly later is still marked green.
+     */
+    private fun rememberGap(ayahIndex: Int, words: IntRange) {
+        if (words.isEmpty()) return
+        if (gapAyah != ayahIndex) { gapAyah = ayahIndex; gapWords.clear() }
+        gapWords.addAll(words)
+    }
+
     private fun advanceAyah() {
         if (currentAyahIndex !in ayahs.indices) return
-        val start = ayahStarts[currentAyahIndex]
-        val size = ayahs[currentAyahIndex].words.size
-        val unresolved = (0 until size).firstOrNull { evaluationWords.getOrNull(start + it)?.status != WordStatus.MATCHED }
-        if (unresolved != null) {
-            // Do not unlock the next ayah until every word in this ayah is green.
-            nextWordInAyah = unresolved
-            return
-        }
         currentAyahIndex++
         nextWordInAyah = 0
         consecutiveIssueAyah = -1

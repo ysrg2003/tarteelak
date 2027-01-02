@@ -307,11 +307,12 @@ private fun annotatedWordReferenceLine(
             val word = ayah.words.getOrNull(localIndex) ?: return@forEach
             val wordEval = evaluation?.words?.getOrNull(wordOffsets.getOrNull(ayahIndex)?.plus(localIndex) ?: -1)
             val status = wordEval?.status
-            val color = statusHighlightColor(status)
+            val globalNow = wordOffsets.getOrNull(ayahIndex)?.plus(localIndex) ?: -1
+            val color = if (state.listening && status == WordStatus.MATCHED && globalNow == state.currentSpokenWordIndex) Color(com.example.quranoffline.data.WordDisplayRules.LIVE) else statusHighlightColor(status)
             if (color != null && inSel) ranges += Triple(start, end, color)
-            val show = if (selKeys != null) false else (!hiddenMode || com.example.quranoffline.data.WordDisplayRules.pageWordVisible(true, status, wordEval?.observed != null))
+            val show = if (selKeys != null) false else (!hiddenMode || com.example.quranoffline.data.WordDisplayRules.pageWordVisible(true, status, wordEval?.observed != null, wordEval?.openingUnheard == true))
             if (show) visible += start to end
-            if (selKeys != null && inSel && !com.example.quranoffline.data.WordDisplayRules.pageWordVisible(true, status, wordEval?.observed != null)) blank += start to end
+            if (selKeys != null && inSel && !com.example.quranoffline.data.WordDisplayRules.pageWordVisible(true, status, wordEval?.observed != null, wordEval?.openingUnheard == true)) blank += start to end
         }
         // The ayah is finished when all its words are judged, or the recitation has moved on past it.
         val passed = (state.listening || evaluation != null) && state.currentAyahIndex > ayahIndex

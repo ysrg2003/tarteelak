@@ -1,5 +1,7 @@
 # libwhisper_jni.so recipe (arm64-v8a only)
 
+> Note (2026-12-22): `main` contains no `WhisperNative.kt` or `WhisperModelStore.kt`, so the app described below does not use this library today.
+
 What it is for: the app's optional offline speech engine (Whisper). `WhisperNative.kt` loads `libwhisper_jni.so` and calls three functions (init from a model file, free, transcribe a float PCM array, greedy decode, language `ar`, no GPU). Without the library the app falls back to Android SpeechRecognizer. The model file is NOT in the app: it is downloaded on request, pinned by size and sha256 in `WhisperModelStore.kt` (`ggml-model-q8_0.bin` from the Hugging Face repo `sadrapp/whisper-base-ar-quran-ggml`, a third-party ggml conversion of `tarteel-ai/whisper-base-ar-quran`).
 
 ## Files

@@ -167,8 +167,11 @@ class QuranLabSession(
      * no take-end pass, because there is no seam for any of them to protect.
      */
     private suspend fun recite(reference: ReferenceAdapter, audio: Channel<FloatArray>) = coroutineScope {
+        val takeStartAyah = startAyah()
         var takeId = takeCounter.incrementAndGet()
-        var ayah = startAyah()
+        var ayah = takeStartAyah
+        /** Whether this run's take has been reported to the SDK (the range below). */
+        var takeReported = false
         var startWord = startWord().coerceAtLeast(0)
         // The word this take was opened at. The window can move back over it (a rewind rebases the reference), but it can
         // never move behind it: the words before it belong to audio this take never tracked, and publishing from there
@@ -440,43 +443,43 @@ class QuranLabSession(
             feeder.join()
             val heads = session.finish()
             chunks.join()
-            // The calibrated check is NOT called from the recitation path. The owner asked for the word first and the
-            // verdicts later, and a compile-time switch that reads "findings off" while the call sits behind it is not a
-            // switch, it is a deletion dressed up as one. So it is stated plainly: judge() below has no caller. It stays
-            // with its rules and their tests, to be wired back deliberately with a real call site and a decision about
-            // what it may mark, not through a flag that pretends the feature is present.
-            @Suppress("UNUSED_VARIABLE") val unusedHeads = heads
+            // The calibrated check runs once, after the take has ended, on the final heads. The thresholds come from
+            // the loaded model's calibration (never from code); only the current ayah is judged, because the engine is
+            // defined for one ayah start-to-stop and the app's normal recitation is one ayah. A take that crossed
+            // ayahs is judged on its last ayah, matching that definition.
+            runCatching { judge(heads, ayah, full, heardWords, startWord, startWord > 0, takeId) }
+            takeReported = true
+            runCatching {
+                session.reportRecited(
+                    surah = ayahs[takeStartAyah].surah,
+                    ayahFrom = ayahs[takeStartAyah].ayah,
+                    ayahTo = ayahs[ayah].ayah,
+                )
+            }
         } finally {
             events.cancel()
             feeder.cancel()
             chunks.cancel()
             // Finish before cancelling, and do it outside cancellation: the engine will not open another session while
             // this one is still open, and a bare cancel() does not wait for it to close. Bounded, because a close that
-            // never returns must not hold the microphone for ever.
+            // never returns must not hold the microphone for ever. A cancelled take still reports its range (the user
+            // stopped the recitation); it just has no final heads for the engine.
             withContext(NonCancellable) {
+                if (!takeReported) {
+                    takeReported = true
+                    runCatching {
+                        session.reportRecited(
+                            surah = ayahs[takeStartAyah].surah,
+                            ayahFrom = ayahs[takeStartAyah].ayah,
+                            ayahTo = ayahs[ayah].ayah,
+                        )
+                    }
+                }
                 runCatching { withTimeoutOrNull(2_000) { session.finish() } }
                 session.cancel()
                 SessionGuard.closed()
             }
         }
-    }
-
-    /** Reveals the words heard in this ayah. Positions only, never text. */
-    private suspend fun publish(
-        ayahIndex: Int,
-        from: Int,
-        heard: Set<Int>,
-        startWord: Int,
-        opening: Boolean,
-        ownWords: Int,
-        takeId: Long,
-    ) {
-        // Nothing outside this ayah is ever published, whatever the alignment reaches. The lookahead still runs, but
-        // only so a crossing can be detected and the boundary cut exactly: its words are never marked here or anywhere
-        // else, and the next ayah is entered only when the tracker itself finishes this one.
-        val words = heard.filter { it in 0 until ownWords && it >= from }.sorted().map { it + startWord }
-        if (words.isEmpty()) return
-        emit(RecognitionUpdate.Heard(ayahIndex, words, opening = opening, takeId = takeId))
     }
 
     /**

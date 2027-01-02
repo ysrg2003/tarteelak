@@ -180,6 +180,10 @@ class MainActivity : ComponentActivity() {
         } else {
             LaunchTiming.mark("no setup screen this launch")
         }
+        // Debug-only sample-clip hook: start with -e quranlab_sample true (no microphone) and read the QuranLab log.
+        if (com.example.quranoffline.BuildConfig.DEBUG && intent.getBooleanExtra("quranlab_sample", false)) {
+            quranViewModel.runSampleClip()
+        }
         window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         setContent {
             val appearanceSpec = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppearanceStore.load(applicationContext)) }

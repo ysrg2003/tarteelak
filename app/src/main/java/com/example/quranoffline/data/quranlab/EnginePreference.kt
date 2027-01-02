@@ -1,6 +1,7 @@
 package com.example.quranoffline.data.quranlab
 
 import android.content.Context
+import com.example.quranoffline.BuildConfig
 import com.example.quranoffline.data.RecitationEngine
 
 /**
@@ -8,17 +9,18 @@ import com.example.quranoffline.data.RecitationEngine
  * from the model's state (ready, downloading, absent, refused), so a missing model never leaves the app without a
  * recogniser.
  *
- * The default is [RecitationEngine.SYSTEM_SPEECH] until the gates in section 12 of the spec pass; flipping it is its own
- * commit, as the guide requires.
+ * The default is the flavour's BuildConfig flag: offline = Quran Lab on device (the model downloads once, then works
+ * offline), online = system speech (the online build carries no key). A stored learner choice wins over the default.
  */
 object EnginePreference {
     private const val FILE = "recitation-engine"
     private const val KEY = "engine"
 
     fun get(context: Context): RecitationEngine {
+        val fallback = if (BuildConfig.ONDEVICE_ENGINE_DEFAULT) RecitationEngine.QURANLAB_ON_DEVICE else RecitationEngine.SYSTEM_SPEECH
         val raw = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return RecitationEngine.SYSTEM_SPEECH
-        return runCatching { RecitationEngine.valueOf(raw) }.getOrDefault(RecitationEngine.SYSTEM_SPEECH)
+            .getString(KEY, null) ?: return fallback
+        return runCatching { RecitationEngine.valueOf(raw) }.getOrDefault(fallback)
     }
 
     fun set(context: Context, engine: RecitationEngine) {

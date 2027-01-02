@@ -49,9 +49,8 @@ object ModelManager {
                 // `TajweedClient(context, key)` is the SDK's Android factory — a top-level function, not the class
                 // constructor, which is internal to the SDK.
                 ai.quranlab.tajweedformer.TajweedClient(context.applicationContext, QuranLabKey.value).also { made ->
-                    // Never ask a learner to share their recitation: the ask is the host app's to show, and this app
-                    // does not show it.
-                    runCatching { made.sharing.setOn(false) }
+                    // The SDK asks each learner whether to share their recitation; that choice is theirs. The app
+                    // does not hide, skip or answer the sheet, so no sharing switch is set here.
                     client = made
                 }
             }.getOrNull()

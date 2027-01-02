@@ -1382,7 +1382,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                     // He is starting again from this word: the corrections recorded at or after it describe a passage the
                     // page is about to show as unsaid, so they go out of the store and off the page with the words.
                     state.value.allAyahs.getOrNull(update.ayahIndex)?.let { restarted ->
-                        correctedErrorStore.dropFrom(restarted.surah, restarted.ayah, update.rewindFrom)
+                        correctedErrorStore.dropFrom(restarted.surah, restarted.ayah, update.rewindFrom + 1)
                         state.value = state.value.copy(correctedErrors = correctedErrorStore.list())
                     }
                 }
@@ -2143,8 +2143,10 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun resumeAnchorFor(request: CorrectionRequest): Int = when (state.value.correctionSettings.resumePosition) {
         ResumePosition.AYAH_START -> 0
+        // A correction is answered by repeating the word itself; resuming after it would leave the corrected word
+        // behind the cursor, so it never gets accepted.
         ResumePosition.FIRST_ERROR -> request.localWordIndex
-        ResumePosition.WORD_AFTER_ERROR -> request.localWordIndex + 1
+        ResumePosition.WORD_AFTER_ERROR -> request.localWordIndex
     }
 
     private fun correctionMessage(request: CorrectionRequest): String {

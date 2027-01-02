@@ -535,6 +535,16 @@ class RecitationProgressTrackerTest {
     }
 
     @Test
+    fun acceptRewindKeepsAnchorAndContinuesNext() {
+        val tracker = RecitationProgressTracker(listOf(ayah(1, "a", "b", "c", "d", "e")))
+        tracker.update(final("a b c x"))
+        assertTrue(tracker.acceptRewind(0, 1)) // keep b; c.. clear; resume at c
+        assertEquals(2, tracker.currentWordInAyah)
+        assertTrue(tracker.acceptHeard(0, 2)) // c
+        assertEquals(3, tracker.currentWordInAyah)
+    }
+
+    @Test
     fun restartFromAnyEarlierWordClearsLaterProgress() {
         val tracker = RecitationProgressTracker(listOf(ayah(1, "a", "b", "c", "d", "e", "f")))
         tracker.update(final("a b c d e"))

@@ -188,7 +188,9 @@ class RecitationProgressTracker(
         if (ayahIndex != currentAyahIndex) return false
         val size = ayahs.getOrNull(ayahIndex)?.words?.size ?: return false
         if (localWordIndex !in 0 until size || localWordIndex >= nextWordInAyah) return false
-        startFreshFrom(ayahIndex, localWordIndex)
+        // The engine found him restarting from this word. Keep it and everything before it; hide what follows and
+        // resume at the next word. The word is an anchor, not a word to repeat.
+        startAfterWord(ayahIndex, localWordIndex)
         voiceFreshStart = true
         return true
     }
